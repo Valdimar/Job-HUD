@@ -23,7 +23,9 @@ defaults.dnc_fm_max = 9              -- DNC: most finishing moves you can hold (
 defaults.dnc_step_jp = 20            -- DNC: your Step Duration job points (0-20): +1 s per Step and on the cap
 defaults.dnc_dance_merits = 5        -- DNC: Saber / Fan Dance merits (Horos / Etoile gear raises the dances' floor by 1% each)
 defaults.dnc_dance_reminder = true   -- DNC: 'no Waltz' / 'no Samba' under the dance stance
-defaults.th_line = true             -- 'TH 8  Mob' under the grid: Treasure Hunter on your target (//jhud th on|off)
+defaults.ui = 'nui'                 -- 'nui': drawn as one of the game's own windows (needs libs/_jobhud.dll); 'text': Windower text
+defaults.nui = { scale = 'ui', mouse = 'ui' }   -- nui window size (ui = your UI scale, one = 1:1, or a number) and how mouse positions are read
+defaults.one_column = true          -- the right-hand column's rows go in the left column, beside the grid (//jhud onecolumn)
 defaults.compact_mode = false        -- compact: no left rows / WS / SC; stances, shadows etc. on a narrow left column (//jhud compact)
 defaults.party_window_docked = true  -- right beside the main window; false once you drag it away (//jhud pw reset)
 defaults.party_window_x = 0          -- where it is when not docked
@@ -178,11 +180,11 @@ defaults.colors = {
 ]]
 defaults.jobs = {
     DEFAULT = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = '',
         buffs = '',
         upkeep = '',
-        right = 'window,burst,aggro,party',
+        right = 'aggro',
         debuffs = '',
         party = '#HSFL,MRCH=March,MADR=Madrigal,PROT=Protect,SHEL=Shell',
         danger = 0,
@@ -190,17 +192,17 @@ defaults.jobs = {
     -- WAR: grid rows = core buffs / utility / 2-hours, then subjob.
     -- Upkeep goes red when Berserk, Aggressor, Restraint, Retaliation (or Hasso on /SAM) drops.
     WAR = {
-        rows = 'weapon,sub,vitals,target,upkeep,ws,buffs,timers',
+        rows = 'vitals,target,upkeep,ws,buffs,timers',
         cooldowns = "BRK=Berserk,WCRY=Warcry,AGGR=Aggressor,RSTR=Restraint,BLRG=Blood Rage,CHRG=Warrior's Charge,TOMA=Tomahawk,RETA=Retaliation,PROV=Provoke,DEF=Defender,MS=Mighty Strikes,BRZN=Brazen Rush",
         buffs = "Mighty Strikes,Brazen Rush",
         upkeep = 'BRK=Berserk,AGGR=Aggressor,RSTR=Restraint,RETA=Retaliation,HSSO=Hasso',
-        right = 'window,burst,debuffs,aggro,party',
+        right = 'debuffs,aggro',
         debuffs = 'Tomahawk',
         party = '#HSFL,MRCH=March,MADR=Madrigal,PROT=Protect,SHEL=Shell',
         danger = 0,
     },
     MNK = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = 'BST=Boost,FOC=Focus,DDG=Dodge,CHAK=Chakra,CNTR=Counterstance,FTWK=Footwork,IMP=Impetus,MANT=Mantra,FRML=Formless Strikes,PCTR=Perfect Counter,INNR=Inner Strength,HF=Hundred Fists',
         buffs = 'Impetus,Footwork,Focus,Counterstance',
     },
@@ -209,14 +211,14 @@ defaults.jobs = {
         -- estimated MP back). Right: Afflatus Solace / Misery. Grid: Divine Seal, Divine Caress,
         -- Sacrosanctity, Asylum / Devotion, Martyr, Benediction, Arise / Esuna, Sacrifice /
         -- support job (/SCH: stratagem bubbles).
-        rows = 'weapon,sub,vitals,target,upkeep,ws,arts,sublimation,buffs,timers',
-        right = 'window,burst,afflatus,storm,aggro,party',   -- storm: only shown with /SCH
+        rows = 'vitals,target,upkeep,ws,arts,sublimation,buffs,timers',
+        right = 'afflatus,storm,aggro',   -- storm: only shown with /SCH
         upkeep = 'PROT=Protect V|Protectra V|Protect IV|Protect III,SHEL=Shell V|Shellra V|Shell IV|Shell III,AUSP=Auspice,RGN=Regen IV|Regen III|Regen II|Regen',
         cooldowns = 'SEAL=Divine Seal,CRSS=Divine Caress,SANC=Sacrosanctity,ASYL=Asylum,DEVO=Devotion,MRTY=Martyr,BENE=Benediction,ARIS=Arise,ESNA=Esuna,SCRF=Sacrifice,_,_',
         buffs = 'Sacrosanctity,Asylum,Divine Seal,Divine Caress',
     },
     BLM = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = 'ESEL=Elemental Seal,MWAL=Mana Wall,DOUS=Enmity Douse,MWEL=Manawell,CASC=Cascade,SUBT=Subtle Sorcery,MFNT=Manafont,STUN=Stun,ASP3=Aspir III,DETH=Death',
         buffs = 'Mana Wall,Manawell,Cascade,Manafont',
     },
@@ -228,28 +230,28 @@ defaults.jobs = {
     -- 'A|B' = the first one you can cast (Haste II, else Haste).
     -- Left side: Composure, Haste, Refresh, Phalanx, Temper as tags (green on / yellow ending / red off).
     RDM = {
-        rows = 'weapon,sub,vitals,target,upkeep,ws,timers',
+        rows = 'vitals,target,upkeep,ws,timers',
         cooldowns = 'COMP=Composure,HSTE=Haste II|Haste,RFSH=Refresh III|Refresh II|Refresh,PHLX=Phalanx,TMPR=Temper II|Temper,STYM=Stymie,SPON=Spontaneity,CNVT=Convert,SABO=Saboteur,CHN=Chainspell,DSPL=Dispel,DIST=Distract III|Distract II|Distract',
         buffs = '',
         upkeep = 'COMP=Composure,HSTE=Haste II|Haste,RFSH=Refresh III|Refresh II|Refresh,PHLX=Phalanx,TMPR=Temper II|Temper',
-        right = 'window,burst,aggro,party',
+        right = 'aggro',
         debuffs = '',
         party = 'MRCH=March,MADR=Madrigal,PROT=Protect,SHEL=Shell',
         party_window = true,   -- the party window (buffs you can cast on each member) is on for RDM
         danger = 0,
     },
     THF = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = 'SA=Sneak Attack,TA=Trick Attack,FEIN=Feint,BULY=Bully,CONS=Conspirator,COLL=Collaborator,DSPO=Despoil,FLEE=Flee,HIDE=Hide,PD=Perfect Dodge',
         buffs = 'Sneak Attack,Trick Attack,Feint,Conspirator,Flee',
     },
     PLD = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = 'SENT=Sentinel,RAMP=Rampart,BASH=Shield Bash,PALI=Palisade,FEAL=Fealty,CHIV=Chivalry,MAJ=Majesty,EMBL=Divine Emblem,SEPU=Sepulcher,INV=Invincible,FLSH=Flash',
         buffs = 'Majesty,Enmity Boost,Phalanx,Reprisal,Protect,Shell',
     },
     DRK = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = 'LR=Last Resort,SOUL=Souleater,BASH=Weapon Bash,ARC=Arcane Circle,NVOD=Nether Void,DSEL=Dark Seal,DEYE=Diabolic Eye,SDLR=Scarlet Delirium,CMNA=Consume Mana,BW=Blood Weapon,STUN=Stun,SE=Soul Enslavement',
         buffs = 'Last Resort,Souleater,Scarlet Delirium,Endark,Dread Spikes',
     },
@@ -259,11 +261,11 @@ defaults.jobs = {
     --                support job on the bottom row
     -- Buff timers (Killer Instinct...) are in the right column.
     BST = {
-        rows = 'weapon,sub,vitals,pet,target,upkeep,ws,timers',
+        rows = 'vitals,target,upkeep,ws,timers',
         cooldowns = 'LOYL=Bestial Loyalty,RWRD=Reward,CHRM=Charm,UNLS=Unleash,FGHT=Fight,RDY=Sic,HEEL=Heel,STAY=Stay,SNRL=Snarl,SPUR=Spur',
         buffs = 'Unleash,Killer Instinct,Spur',
         upkeep = '',
-        right = 'window,burst,aggro,buffs,party',
+        right = 'aggro,buffs',
         debuffs = '',
         party = '#HSFL,MRCH=March,MADR=Madrigal,PROT=Protect,SHEL=Shell',
         danger = 0,
@@ -271,12 +273,12 @@ defaults.jobs = {
         pet_info = 'ready,target,hate',
     },
     BRD = {
-        rows = 'weapon,sub,ranged,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         -- Grid (each 2 wide): Nightingale | Troubadour / Pianissimo | Marcato / Clarion Call |
         -- Soul Voice / support job.
         cooldowns = 'NIGHTNGALE=Nightingale*2,TROUBADOUR=Troubadour*2,PIANISSIMO=Pianissimo*2,MARCATO=Marcato*2,CLARION=Clarion Call*2,SOUL VOICE=Soul Voice*2',
         buffs = 'Nightingale,Troubadour,Marcato,Soul Voice,Clarion Call',
-        right = 'window,burst,foesong,aggro,party',   -- foesong: your songs on your target
+        right = 'foesong,aggro',   -- foesong: your songs on your target
         party_window = true,   -- the party window shows your songs on each member once sung
         song_slots = 5,        -- songs you keep on people (Clarion Call + Daurdabla: 5): unfilled ones show as grey SNG1, SNG2...
     },
@@ -285,24 +287,24 @@ defaults.jobs = {
         -- Grid: ammo (3 wide, flashes under ammo_warn) | Barrage / Shadowbind | Scavenge |
         -- Camouflage | Sharpshot / Bounty Shot (2 wide) | Double Shot (2 wide) / Flashy Shot |
         -- Stealth Shot | Overkill | Unlimited Shot ('?': only shown once merited).
-        rows = 'weapon,sub,ranged,ammo,vitals,target,ws,buffs,timers',
-        right = 'window,burst,aggro,hover,velocity,bounty,party',
+        rows = 'ammo,vitals,target,ws,buffs,timers',
+        right = 'aggro,hover,velocity,bounty',
         -- '#HASTE': FLRY (Flurry) while Velocity Shot is up, HSTE (Haste) when it isn't.
         party = '#HASTE,MRCH=March,MADR=Madrigal,PROT=Protect,SHEL=Shell',
         cooldowns = '#AMMO*3,BARR=Barrage,SHDW=Shadowbind,SCAV=Scavenge,CAMO=Camouflage,SHRP=Sharpshot,BOUNTY=Bounty Shot*2,DBL SHOT=Double Shot*2,?FLSH=Flashy Shot,?STLH=Stealth Shot,OVKL=Overkill,UNLM=Unlimited Shot',
         buffs = 'Velocity Shot,Double Shot,Barrage,Hover Shot,Sharpshot,Decoy Shot',
     },
     SAM = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = 'MED=Meditate,HSSO=Hasso,SGN=Seigan,3EYE=Third Eye,SEKK=Sekkanoki,SENG=Sengikori,KONZ=Konzen-ittai,HAGA=Hagakure,BASH=Blade Bash,MEIK=Meikyo Shisui,YAEG=Yaegasumi',
         buffs = 'Hasso,Seigan,Third Eye,Sekkanoki,Meikyo Shisui',
     },
     NIN = {
-        rows = 'weapon,sub,ammo,vitals,target,ws,shadows,buffs,timers',
+        rows = 'ammo,vitals,target,ws,shadows,buffs,timers',
         -- Grid: Utsusemi San | Ni | Ichi | Shihei count / Yonin | Issekigan | Sange | Futae /
         -- Innin | - | Mikage | - / support job. Right: Migawari On / Off.
         cooldowns = 'SAN=Utsusemi: San,NI=Utsusemi: Ni,ICHI=Utsusemi: Ichi,SHIH=#COUNT:Shihei,YON=Yonin,ISSK=Issekigan,SNGE=Sange,FUTA=Futae,INN=Innin,_,MIKG=Mikage,_',
-        right = 'window,burst,migawari,aggro,party',
+        right = 'migawari,aggro',
         buffs = 'Issekigan',   -- (Migawari and Yonin / Innin are on the right)
     },
     -- DRG (4 wide):  Jump  SPJ   HJ    SLJ
@@ -310,11 +312,11 @@ defaults.jobs = {
     --                Angon  --   Rest  Smite      ('_' = empty slot)
     -- Upkeep: Hasso (only shown when you're /SAM).
     DRG = {
-        rows = 'weapon,sub,vitals,pet,target,upkeep,ws',
+        rows = 'vitals,target,upkeep,ws',
         cooldowns = 'JUMP=Jump,SPJ=Spirit Jump,HJ=High Jump,SLJ=Soul Jump,SUPR=Super Jump,_,LINK=Spirit Link,STDY=Steady Wing,ANG=Angon,_,REST=Restoring Breath,SMIT=Smiting Breath',
         buffs = '',
         upkeep = 'HSSO=Hasso',
-        right = 'window,burst,wyvern,debuffs,aggro,party',   -- wyvern: its HP and Steady Wing
+        right = 'debuffs,aggro',   -- wyvern: its HP and Steady Wing
         -- wyvern_hp = 1600,   -- the wyvern's max HP if you know it (otherwise learned in play)
         debuffs = 'Angon',
         party = '#HSFL,MRCH=March,MADR=Madrigal,PROT=Protect,SHEL=Shell',
@@ -322,34 +324,34 @@ defaults.jobs = {
         pet_alarm = 40,
     },
     SMN = {
-        rows = 'weapon,sub,vitals,pet,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = "RAGE=Punch,WARD=Shining Ruby,APOG=Apogee,CEDE=Mana Cede,SIPH=Elemental Siphon,CNDT=Astral Conduit,AF=Astral Flow",
         buffs = "Avatar's Favor,Apogee,Astral Conduit",
     },
     BLU = {
-        rows = 'weapon,sub,vitals,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         cooldowns = 'BRST=Burst Affinity,CHAN=Chain Affinity,EFLX=Efflux,DIFF=Diffusion,UNBR=Unbridled Learning,AZUR=Azure Lore,WIS=Unbridled Wisdom',
         buffs = 'Burst Affinity,Chain Affinity,Efflux,Diffusion',
     },
     COR = {
         -- Grid: Wild Card, Crooked Cards, Cutting Cards, Random Deal / Double-Up, Snake Eye,
         -- Fold, Quick Draw / '#ROLLS': rows 3-4 as two big boxes, one per Phantom Roll on you.
-        rows = 'weapon,sub,ranged,ammo,vitals,target,ws,buffs,timers',
+        rows = 'ammo,vitals,target,ws,buffs,timers',
         cooldowns = "WILD=Wild Card,CROK=Crooked Cards,CUT=Cutting Cards,RAND=Random Deal,DBL=Double-Up,SNAK=Snake Eye,FOLD=Fold,QD=Fire Shot,#ROLLS",
         -- 'showbiz': after a bust, a line at the bottom of the right column.
-        right = 'window,burst,aggro,party,showbiz',
+        right = 'aggro,showbiz',
         buffs = 'Triple Shot,Snake Eye,Crooked Cards',
     },
     PUP = {
-        rows = 'weapon,sub,vitals,pet,target,ws,maneuvers,buffs,timers',
+        rows = 'vitals,target,ws,maneuvers,buffs,timers',
         cooldowns = 'ACTV=Activate,DEUS=Deus Ex Automata,RPR=Repair,MNVR=Fire Maneuver,DPLY=Deploy,ROLE=Role Reversal,VENT=Ventriloquy,TACT=Tactical Switch,COOL=Cooldown,OVDR=Overdrive,HEAD=Heady Artifice',
         buffs = 'Overdrive',
     },
     DNC = {
         -- Left: finishing moves (0-9) and flourishes waiting to go off; right: dance stance,
         -- samba, and the Daze from Steps on your target (level, and about how long it has left).
-        rows = 'weapon,sub,vitals,target,ws,fm,flourish,buffs,timers',
-        right = 'window,burst,dance,samba,steps,aggro,party',
+        rows = 'vitals,target,ws,fm,flourish,buffs,timers',
+        right = 'dance,samba,steps,aggro',
         -- Grid: Presto | Steps | Flourishes II | Flourishes III /
         --       Saber Dance | Sambas | No Foot Rise | Flourishes I /
         --       Fan Dance | Contradance | Waltzes | Jigs /  Grand Pas | Trance (+ support job)
@@ -363,7 +365,7 @@ defaults.jobs = {
     },
     -- SCH: left side shows your Arts, storm, Klimaform and Sublimation.
     SCH = {
-        rows = 'weapon,sub,vitals,target,ws,arts,storm,klimaform,sublimation,buffs,timers',
+        rows = 'vitals,target,ws,arts,storm,klimaform,sublimation,buffs,timers',
         -- 'Light/Dark' pairs switch with your Arts. Row 1: Accession Rapture Altruism -
         -- (Manifestation Ebullience Focalization), row 2: Penury Celerity Tranquility Perpetuance
         -- (Parsimony Alacrity Equanimity Immanence), row 3: '#STRAT', a bar of your stratagem
@@ -372,7 +374,7 @@ defaults.jobs = {
         buffs = 'Enlightenment',
     },
     GEO = {
-        rows = 'weapon,sub,vitals,pet,target,ws,buffs,timers',
+        rows = 'vitals,target,ws,buffs,timers',
         -- Grid: one big box telling you to go use GEO-HUD.
         cooldowns = '#GEOHUD',
         buffs = 'Blaze of Glory,Entrust,Bolster,Collimated Fervor',
@@ -385,11 +387,11 @@ defaults.jobs = {
     -- one section per rune you have up.
     -- A spell's label turns cyan while its effect is on you (e.g. CRSD while Crusade is up).
     RUN = {
-        rows = 'weapon,sub,vitals,target,upkeep,ws,runes',
+        rows = 'vitals,target,upkeep,ws,runes',
         cooldowns = 'AQVL=Aquaveil,CRSD=Crusade,TMPR=Temper,PHLX=Phalanx,FLSH=Flash,FOIL=Foil,RGN4=Regen IV,RFSH=Refresh,VALL=Vallation,VALI=Valiance,LIEM=Liement,EMBO=Embolden,SWIP=Swipe,LUNG=Lunge,GMBT=Gambit,RAYK=Rayke',
         buffs = '',
         upkeep = 'AQVL=Aquaveil,CRSD=Crusade,PHLX=Phalanx,TMPR=Temper,RGN=Regen IV,RFSH=Refresh',
-        right = 'window,burst,debuffs,aggro,party',
+        right = 'debuffs,aggro',
         debuffs = 'Gambit,Rayke',
         party = '#HSFL,MRCH=March,MADR=Madrigal,PROT=Protect,SHEL=Shell',
         danger = 50,

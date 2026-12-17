@@ -1,10 +1,12 @@
 --[[
     Job-HUD
-    Version: 3.8
+    Version: 4.4
     Author:  Valdimar @ Phoenix
-    Treasure Hunter tracking works the way THTracker (by Krizz) does.
 
-    A job-aware heads-up display for Windower 4, drawn in the LATTICE style of RahvinGS.
+    A job-aware heads-up display for Windower 4, drawn with nui (jintawk/nui) as one of the game's
+    own windows (jobhud_nui.lua, needs libs/_jobhud.dll), or without it as a text panel in the
+    LATTICE style of RahvinGS (jobhud_display.lua). Nexus can manage it (nexus_client.lua).
+    The pet column right of the grid is PetHUD 0.3 folded in (jobhud_pet.lua + pet_*.lua).
 
     The panel shows the rows you choose for each job (weapons, vitals, buff timers, runes,
     rolls...) and, in place of a gear grid, a grid of cooldowns colored by state:
@@ -21,8 +23,8 @@
 
 _addon.name = 'Job-HUD'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '3.8'
-_addon.commands = { 'jhud', 'jobhud' }
+_addon.version = '4.4'
+_addon.commands = { 'jhud', 'jobhud', 'job-hud' }   -- (job-hud: the folder's name, which Nexus talks to)
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
 require('update_check').start({
@@ -46,9 +48,19 @@ local files = require('files')
 local res = require('resources')
 
 local defaults = require('jobhud_defaults')
+-- The pet column (PetHUD folded in): its settings live under settings.pet.
+local pet = require('jobhud_pet')
+defaults.pet = pet.defaults
 local data = require('jobhud_data')
 local ROLL_DATA = require('jobhud_rolls')
-local display = require('jobhud_display')
+-- Two ways to draw the panel, with the same interface: nui (one of the game's own windows,
+-- needs libs/_jobhud.dll) and the text version (Windower text and rectangles), the fallback.
+local text_display = require('jobhud_display')
+local nui_display = require('jobhud_nui')
+local display = text_display
+-- Nexus (the manager for the nui addons): draw order with the other nui windows, and Show /
+-- Hide / Lock / Unlock from its panel. Sends nothing while Nexus isn't loaded.
+local nexus = require('nexus_client')
 local themes = require('jobhud_themes')
 
 local settings          -- this character's settings, once logged in
@@ -85,6 +97,12 @@ local print_stats
 local pet_extras
 
 local LABEL_W = 5
+
+-- Rows taken out in 4.1: pet info (pet, wyvern), the skillchain window and the magic burst
+-- line. Skipped even if a settings file still lists them, and can't be added back.
+local RETIRED_ROWS = { pet = true, wyvern = true, window = true, burst = true,
+    weapon = true, sub = true, ranged = true,   -- (weapon / sub / ranged: 4.2)
+    party = true }                               -- (party: the buff tags others keep on you, 4.4)
 
 ------------------------------------------------------------------------------------------
 -- Helpers
@@ -2260,10 +2278,10 @@ function ROWS.notes(lines)
     end
 end
 
-local ROW_NAMES = { 'weapon', 'sub', 'ranged', 'ammo', 'tp', 'hp', 'mp', 'pet', 'target', 'buffs',
+local ROW_NAMES = { 'ammo', 'tp', 'hp', 'mp', 'target', 'buffs',
     'runes', 'rolls', 'shadows', 'maneuvers', 'fm', 'arts', 'inventory', 'timers', 'notes',
-    'vitals', 'upkeep', 'ws', 'window', 'debuffs', 'burst', 'aggro', 'party',
-    'storm', 'klimaform', 'sublimation', 'afflatus', 'hover', 'velocity', 'bounty', 'showbiz', 'foesong', 'wyvern', 'migawari',
+    'vitals', 'upkeep', 'ws', 'debuffs', 'aggro',
+    'storm', 'klimaform', 'sublimation', 'afflatus', 'hover', 'velocity', 'bounty', 'showbiz', 'foesong', 'migawari',
     'flourish', 'dance', 'samba', 'steps' }
 
 ------------------------------------------------------------------------------------------
@@ -2773,7 +2791,7 @@ local function build_model()
             velocity_shown = false
             local out, keep = {}, 0
             for _, row in ipairs(rows) do
-                local fn = ROWS[row:lower()]
+                local fn = not RETIRED_ROWS[row:lower()] and ROWS[row:lower()]
                 local n0 = #out
                 if fn then fn(out, counts) end
                 if not CUTTABLE[row:lower()] then keep = keep + (#out - n0) end
@@ -2833,6 +2851,12 @@ local function build_model()
             for _, r in ipairs(rows) do if r:lower() ~= 'aggro' then without[#without + 1] = r end end
             left, left_hovers = column(without, fit.width, true)
         end
+    elseif settings.one_column ~= false then
+        -- One column: the left rows, then the right-hand column's, all on the left of the grid.
+        local all, seen = {}, {}
+        for _, r in ipairs(ordered_rows(cfg.rows)) do if not seen[r:lower()] then seen[r:lower()] = true all[#all + 1] = r end end
+        for _, r in ipairs(rlist) do if not seen[r:lower()] then seen[r:lower()] = true all[#all + 1] = r end end
+        left, left_hovers = column(all, fit.width, true)
     else
         left, left_hovers = column(ordered_rows(cfg.rows), fit.width, true)
         if fit.right > 0 then right, right_hovers = column(rlist, fit.right) end
@@ -2866,31 +2890,25 @@ local function build_model()
         end
     end
 
-    -- Under the grid: Treasure Hunter on your target (sub-target first, like THTracker).
-    local under
-    if settings.th_line ~= false then
-        local C = palette
-        local mob = windower.ffxi.get_mob_by_target('st') or windower.ffxi.get_mob_by_target('t')
-        if not (mob and mob.is_npc) then mob = focus_mob() end
-        local lvl = mob and mob.is_npc and data.th[mob.id]
-        local room = settings.layout.columns * (settings.grid.cell_chars + 1) + 1
-        if lvl then
-            local name = mob.name or ''
-            local left = room - 3 - #tostring(lvl) - 2
-            if #name > left then name = name:sub(1, math.max(0, left)) end
-            under = cs(C.label, 'TH ') .. cs(C.good, tostring(lvl)) .. cs(C.text, '  ' .. name)
-        else
-            under = cs(C.label, 'TH ') .. cs(C.dim, '--')
-        end
-    end
-
-    return { header = header, header_chars = header_chars, indicators = inds, under = under,
-             rows = left, right = right, cells = cells, gif = showbiz_gif,
+    return { header = header, header_chars = header_chars, indicators = inds,
+             rows = left, right = (display == text_display and settings.one_column ~= false and not settings.compact_mode
+                                   and pet.active() and pet.text()) or right,
+             cells = cells, gif = showbiz_gif,
              hovers = { left = left_hovers or {}, right = right_hovers or {} } }
 end
 
+local nui_fell_back = false
+local rebuild   -- (defined below)
 local function tick()
     if not settings then return end
+    if display == nui_display and nui_display.failed then
+        -- nui can't draw: say why once, and draw the text version instead.
+        if not nui_fell_back then
+            nui_fell_back = true
+            msg(nui_display.failed .. '. Drawing the text version instead (//jhud ui says more; see the README to build the DLL).')
+        end
+        rebuild()
+    end
     if not display.measure() then return end
     player = windower.ffxi.get_player()
     if not player or not player.main_job then display.hide() return end
@@ -2948,6 +2966,7 @@ local function tick()
 end
 
 windower.register_event('prerender', function()
+    nexus.tick()
     local now = os.clock()
     if now - last_tick < (settings and settings.update_rate or 0.2) then return end
     last_tick = now
@@ -2962,10 +2981,14 @@ end)
 -- Settings lifecycle
 ------------------------------------------------------------------------------------------
 
-local function rebuild()
+rebuild = function()
     job_key = nil
     local stroke
     palette, stroke = themes.build(settings)
+    -- nui unless //jhud ui text, or nui can't draw (no DLL, or it can't hook the game).
+    local want = (settings.ui ~= 'text' and not nui_display.failed) and nui_display or text_display
+    if want ~= display then display.destroy() display.hide_tip() end
+    display = want
     display.init(settings, palette, stroke)
 end
 
@@ -3134,6 +3157,9 @@ local function load_settings()
     settings.layout.columns, settings.layout.grid_rows = 4, 4
     settings.grid.enabled, settings.grid.position = true, 'right'
     load_debuff_times()
+    pet.setup(settings, msg, function() save() end, function() if display.invalidate then display.invalidate() end end)
+    pet.start()
+    text_display.pet, nui_display.pet = pet, pet
     save() -- write the full file, so every option is there to edit
     write_seen(p.name, synced)
     rebuild()
@@ -3150,6 +3176,14 @@ local function unload_settings()
     display.destroy()
     settings, player, job_key = nil, nil, nil
 end
+
+nexus.setup{
+    nui = function() return display == nui_display and nui_display.nui_module() or nil end,
+    rects = function() return display == nui_display and nui_display.nexus_rects(nexus.box) or {} end,
+    state = function() return { shown = settings and settings.visible and display.visible() or false,
+                                locked = settings and settings.locked or false } end,
+    verbs = { show = 'show', hide = 'hide', toggle = 'toggle', lock = 'lock', unlock = 'unlock' },
+}
 
 windower.register_event('load', function()
     -- Runs on //lua load and //lua reload.
@@ -3172,7 +3206,9 @@ end)
 
 windower.register_event('logout', unload_settings)
 windower.register_event('unload', function()
+    nexus.unload()
     display.destroy()
+    nui_display.stop()
 end)
 
 windower.register_event('incoming chunk', function(id, packet)
@@ -3188,10 +3224,7 @@ windower.register_event('incoming chunk', function(id, packet)
         data.on_0x076(packet)
     elseif id == 0x061 then
         data.on_0x061(packet)
-    elseif id == 0x038 then
-        data.on_th_0x038(packet)
-    elseif id == 0x00E then
-        data.on_th_0x00E(packet)
+
     elseif id == 0x00B then
         zoning = true
         if settings then display.hide() end
@@ -3325,12 +3358,14 @@ local HELP_ORDER = { 'panel', 'look', 'job', 'options', 'timers', 'setup' }
 local HELP_SECTIONS = {
     panel = {
         about = 'show / hide, dragging, position and size',
-        commands = { 'show', 'hide', 'toggle', 'compact', 'th', 'lock', 'unlock', 'partywindow', 'pw', 'pos', 'layout', 'size', 'font',
+        commands = { 'show', 'hide', 'toggle', 'compact', 'onecolumn', 'pet', 'ui', 'lock', 'unlock', 'partywindow', 'pw', 'pos', 'layout', 'size', 'font',
                      'width', 'lines', 'gridsize', 'cols', 'cell', 'rwidth', 'grid' },
         lines = {
             'show | hide | toggle        the panel',
             'compact [on|off]            grid + stances / shadows only (compact rows ... to pick them)',
-            'th on|off                   Treasure Hunter on your target, under the grid',
+            'onecolumn on|off            the right-hand column\'s rows in the left column (on by default)',
+            'pet ...                     the pet column right of the grid (//jhud pet help)',
+            'ui [nui|text]               how it is drawn: the game\'s own window (nui) or text; ui scale / ui mouse',
             'lock | unlock               stop / allow dragging (locked: clicks go to the game)',
             'partywindow [on|off|<w>]    second window: party + buffs you can cast (pw)',
             'pw for [<Buff> <JOB/Name...>|all]  which members each buff shows on',
@@ -3366,7 +3401,6 @@ local HELP_SECTIONS = {
             'cd ...                      grid cells, e.g. cd add HJ=High Jump 2 (cd add _ 6 = empty slot)',
             'sub ...                     cells for the support job you\'re on',
             'upkeep ...                  your buff tags, e.g. upkeep add HSSO=Hasso',
-            'party ...                   buffs others keep on you, e.g. party add RFSH=Refresh (ROLL = any roll)',
             'debuff ...                  Angon, Tomahawk, Gambit, Rayke timers',
             'buff ...                    buff timer lines on the left',
             'danger <HP%>|off            frame flashes red under this HP%',
@@ -3529,6 +3563,7 @@ local function edit_list(get, set, args, what)
 end
 
 windower.register_event('addon command', function(cmd, ...)
+    if nexus.command(cmd, ...) then return end
     local args = { ... }
     cmd = (cmd or 'help'):lower()
     if not settings then msg('Not logged in.') return end
@@ -3668,11 +3703,40 @@ windower.register_event('addon command', function(cmd, ...)
         else msg('Usage: petalarm <HP%> | petalarm off   (now ' .. tostring(cfg.pet_alarm or 0) .. ')') return end
         msg(player.main_job .. ': ' .. ((cfg.pet_alarm or 0) > 0 and ('pet line flashes under ' .. cfg.pet_alarm .. '% pet HP.') or 'pet HP alarm off.'))
         save()
-    elseif cmd == 'th' then
-        -- //jhud th on|off: the Treasure Hunter line under the grid.
-        settings.th_line = on_off(args[1], settings.th_line ~= false)
-        msg('Treasure Hunter line under the grid ' .. (settings.th_line and 'on.' or 'off.'))
-        save() display.invalidate()
+    elseif cmd == 'ui' then
+        -- //jhud ui: how it's drawn. ui nui|text: switch. ui scale ui|one|<n>, ui mouse ui|window.
+        local a = (args[1] or ''):lower()
+        settings.nui = settings.nui or {}
+        if a == 'nui' or a == 'text' then
+            settings.ui = a
+            if a == 'nui' then nui_display.failed, nui_fell_back = nil, false end
+            save() rebuild()
+            msg('Drawing with ' .. (a == 'nui' and 'nui (the game\'s own window).' or 'the text version.'))
+        elseif a == 'scale' then
+            local v = (args[2] or ''):lower()
+            if v == 'ui' or v == 'one' or tonumber(v) then
+                settings.nui.scale = tonumber(v) and math.max(0.5, math.min(3, tonumber(v))) or v
+                save() rebuild()
+            end
+            msg('nui scale: ' .. tostring(settings.nui.scale or 'ui') .. '  (ui = your UI scale, one = 1:1, or a number times the UI scale)')
+        elseif a == 'mouse' then
+            local v = (args[2] or ''):lower()
+            if v == 'ui' or v == 'window' then settings.nui.mouse = v save() rebuild() end
+            msg('Mouse read as: ' .. tostring(settings.nui.mouse or 'ui') .. ' pixels (if clicks land off by a factor, try the other: ui | window)')
+        else
+            msg('Drawn with: ' .. (display == nui_display and 'nui' or 'text') .. ' (setting: ' .. tostring(settings.ui or 'nui') .. ')')
+            msg(nui_display.status_line())
+            if nui_display.layer_error then msg('nui refused a layer: ' .. nui_display.layer_error) end
+            msg('Nexus: ' .. (nexus.active() and 'managing the draw order' or 'not running'))
+        end
+    elseif cmd == 'pet' then
+        pet.command(args)
+        rebuild()
+    elseif cmd == 'onecolumn' then
+        -- //jhud onecolumn on|off: the right-hand column's rows go in the left column.
+        settings.one_column = on_off(args[1], settings.one_column ~= false)
+        msg('One column ' .. (settings.one_column and 'on: the right-hand rows are on the left.' or 'off: rows on both sides of the grid.'))
+        save() rebuild()
     elseif cmd == 'compact' then
         -- //jhud compact [on|off]: grid plus a narrow column of stances / shadows etc.
         -- //jhud compact rows [add|remove|move|clear ...]: this job's compact rows (clear = automatic).
@@ -3784,8 +3848,7 @@ windower.register_event('addon command', function(cmd, ...)
             party_window_on() and 'on' or 'off', player and player.main_job or 'this job'))
         save()
     elseif cmd == 'party' then
-        local cfg = job_cfg(true)
-        edit_list(function() return cfg.party or '' end, function(v) cfg.party = v end, args, 'Party')
+        msg('The party buff tags (Haste, March, Madrigal, Protect, Shell...) were removed in 4.4. The party window (//jhud pw) still shows party members\' buffs.')
     elseif cmd == 'stats' then
         if (args[1] or ''):lower() == 'reset' then
             data.reset_stats()
