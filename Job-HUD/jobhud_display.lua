@@ -112,6 +112,11 @@ local function left_chars()
 end
 local function right_chars()
     if S.compact_mode then return 0 end
+    if S.one_column ~= false then
+        -- the right-hand side holds the pet column instead (pet jobs, or a pet out)
+        if display.pet and display.pet.active() then return tonumber(S.pet and S.pet.text_width) or 34 end
+        return 0
+    end
     return tonumber(S.layout.right_width) or 0
 end
 
@@ -138,8 +143,8 @@ local function sizes()
     z.lines = lines
     z.rows_w = left_chars() * cw
     z.rows_h = lines * lh
-    -- One text line under the grid (Treasure Hunter on your target), when it's on.
-    z.under_h = (grid_on() and S.th_line ~= false and G.position ~= 'bottom') and math.floor(lh + 2) or 0
+    -- (4.2: no line under the grid any more.)
+    z.under_h = 0
     -- Right-hand text column (beside the grid): fixed width on every job, 0 = none.
     z.right_w = right_chars() * cw
     return z
@@ -291,7 +296,7 @@ local function apply_visibility()
     if header_t then header_t:visible(on) end
     if rows_t then rows_t:visible(on) end
     if right_t then right_t:visible(on and S and right_chars() > 0) end
-    if under_t then under_t:visible(on and S and S.th_line ~= false and grid_on()) end
+    if under_t then under_t:visible(false) end
 end
 
 function display.hide_tip()
@@ -464,7 +469,7 @@ function display.render(model)
     set_text(header_t, model.header)
     set_text(rows_t, model.rows)
     set_text(right_t, right and model.right or '')
-    set_text(under_t, z.under_h > 0 and model.under or '')
+    set_text(under_t, '')
     n_ind = layout_indicators(model, x, y, W, n_ind)
     for i = 1, n_ind do set_color(pname('ind' .. i), model.indicators[i].color) end
     local segs_now = 0

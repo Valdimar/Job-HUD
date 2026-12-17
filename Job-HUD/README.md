@@ -1,9 +1,11 @@
 # Job-HUD
 
-A job-aware heads-up display for **Windower 4**, drawn in the *LATTICE* style of
-[RahvinGS](https://github.com/RahvinCode/Gearswap): a dark bordered panel with a header strip,
-text rows on the left, a recessed grid in the middle, and a second text column on the right.
-Here the grid shows **cooldowns** instead of gear.
+A job-aware heads-up display for **Windower 4**. Since 4.0 it's drawn with
+[nui](https://github.com/jintawk/nui) as **one of the game's own windows**: the frame in the window
+style you picked in the game's config menu, the game's own font, your job as the frame's title. Text
+rows on the left, a grid of **cooldowns** in the middle, a second text column on the right. Without
+nui's DLL it falls back to the original text panel in the *LATTICE* style of
+[RahvinGS](https://github.com/RahvinCode/Gearswap).
 
 What's on the panel changes with your main job. **The panel itself stays the same size on every
 job**, so it never jumps around or covers something new when you change jobs. Every character
@@ -13,7 +15,8 @@ has its own settings file.
 
 ## Install
 
-1. Copy the `Job-HUD` folder into `Windower4/addons/`.
+1. Copy the `Job-HUD` folder into `Windower4/addons/`. The zip has the DLL already built
+   (`libs/_jobhud.dll`); see [Drawing with nui](#drawing-with-nui) to build it yourself.
 2. In game: `//lua load Job-HUD`. To load it every time, add `lua load Job-HUD` to
    `Windower4/scripts/init.txt`.
 3. Drag the panel where you want it: hold the left mouse button anywhere on it and move.
@@ -22,11 +25,65 @@ has its own settings file.
 
 ### Updating
 
-Copy the new `Job-HUD` folder over the old one and run `//jhud reload` (or `//lua reload Job-HUD`). You don't need
+Copy the new `Job-HUD` folder over the old one and run `//jhud reload` (or `//lua reload Job-HUD`).
+The game locks a loaded DLL, so if copying `libs/_jobhud.dll` fails, `//lua unload Job-HUD` first,
+copy, then `//lua load Job-HUD`. You don't need
 to reset anything: on load, every setting you never changed moves to the new version's
 default, and anything you did change (positions, lists you edited) is kept. Chat says how many
 settings were updated. The addon remembers which defaults each character was last updated to in
 `data/<CharacterName>_defaults.lua`; leave that file alone.
+
+## Drawing with nui
+
+> Status: the nui window is untested in game. It was run headless against a stand-in for Windower
+> and nui (drawing, dragging, hover details, the party window, compact mode, cutscenes, the text
+> fallback, Nexus), but hasn't been on a live client yet. If it looks wrong, `//jhud ui` says what
+> nui is doing, and `//jhud ui text` switches to the text panel.
+
+The panel, the party window and the hover details are drawn by nui as the game's own windows:
+
+- **The frame** in your window style (all eight; change it in the game's config and the HUD follows
+  within two seconds). Your job and levels (`DRG99/SAM49`) are the frame's title.
+- **The game's font** for every line. Words sit on a column grid, so things that line up in the
+  text version (labels, timers) still line up.
+- **The cooldown grid** as coloured cells over the window, with the label and time centred.
+- **Everything else is the same**: the rows, the header squares, the party window, compact mode, the COR bust animation, click to use,
+  dragging (saved per character), locking, hiding in cutscenes.
+
+| Command | Does |
+| --- | --- |
+| `//jhud ui` | How it's drawn now, nui's status, and whether Nexus is managing it |
+| `//jhud ui text` / `ui nui` | Switch to the text panel / back to nui (saved per character) |
+| `//jhud ui scale ui\|one\|<n>` | The window's size: your UI scale (default), 1:1, or a number times the UI scale |
+| `//jhud ui mouse ui\|window` | How mouse positions are read. If clicks or hover land off by a factor, try the other |
+
+**Without the DLL** (or when nui can't hook the game, say after a game update it doesn't know yet)
+Job-HUD says so once in chat and draws the text panel instead; nothing else changes.
+
+### Nexus
+
+Job-HUD carries `nexus_client.lua` (from Nexus 1.0, unchanged), so when **Nexus** (the manager for
+the nui addons) is loaded, Job-HUD reports in by itself: Nexus decides which window is drawn on top
+where two overlap, and its panel can show, hide, lock and unlock Job-HUD (`//jhud show` / `hide` /
+`lock` / `unlock`). Nexus talks to it as `//job-hud` (the folder's name), which is why that command
+exists. Nothing is sent anywhere while Nexus isn't loaded; with the text panel Nexus can't see it.
+
+### Building the DLL
+
+Only needed if `plugin/` changes (the zip has the DLL). nui is a C++ library, compiled into this
+addon's own DLL: no installer, nothing shared with other addons. The source is in `plugin/`:
+`JobHUDModule.cpp`, `exports.def`, `build.sh` / `build.bat`, and `plugin/nui/`, an unchanged copy
+of nui **1.3.1** (`plugin/NUI-VERSION`, BSD 3-Clause, `plugin/NUI-LICENSE`). You need MinGW-w64 for
+**32-bit** Windows (the game is 32-bit). If you built another nui addon's DLL, you already have it.
+
+1. MSYS2: open **MSYS2 MINGW32** and run `pacman -S mingw-w64-i686-gcc` (once).
+2. Unload the addon (`//lua unload Job-HUD`): the game locks a loaded DLL.
+3. Double-click `plugin/build.bat` (expects MSYS2 in `C:\msys64`; set `MSYS2_ROOT` otherwise), or in
+   MSYS2 MINGW32 run `sh /c/path/to/Windower4/addons/Job-HUD/plugin/build.sh`.
+   On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh`.
+
+It prints `built ../libs/_jobhud.dll`. The name matters: another nui addon's DLL won't load here.
+Other nui addons can run at the same time: they share one hook and one copy of the game's art.
 
 ## Update check
 
@@ -114,7 +171,7 @@ Every job shows the same top lines: MAIN and SUB weapon, then HP / MP / TP. Each
 which other rows it shows. Whatever order a job's list is in, the panel always uses
 the same layout:
 
-1. gear, vitals and pet (`weapon` `sub` `ranged` `ammo` `vitals` `tp` `hp` `mp` `pet`)
+1. ammo and vitals (`ammo` `vitals` `tp` `hp` `mp`)
 2. `target`
 3. `upkeep`, the buff tags, directly under the target
 4. `ws`, the last weapon skill, its damage and the skillchain (every job has it)
@@ -127,10 +184,9 @@ element's colour).
 
 | Row | Shows |
 | --- | --- |
-| `weapon` `sub` `ranged` `ammo` | What's equipped in that slot. If your main weapon can give **Aftermath** (its description says so: mythic, empyrean, aeonic, Prime weapons from stage 3…), the MAIN line also shows `AM1`/`AM2`/`AM3`, **what kind** of Aftermath that is for this weapon, and the time left (e.g. `AM3 OA2/3 2:29`), or a dim `AM --` when it's off. The kind is read from the weapon's description: `Acc+` / `Atk+` / `MAcc+` / `MAB+` / `RAcc+` / `RAtk+` (mythic / ergon Lv.1-2), `OA2` / `OA2/3` / `DD` / `DD/TD` (Lv.3: extra attacks or double / triple damage), `ODD` / `OTD` (empyrean), `SC/MB` (aeonic: skillchain and magic burst damage, ultimate skillchains at Lv.3), `PDL` (Prime: physical damage limit). Relic Aftermath shows just `AM`; hover it for the effect. A ranged weapon that gives Aftermath (Fomalhaut, Gastraphetes…) shows it on the RNG line when the main weapon can't |
+| `ammo` | What's in the ammo slot |
 | `vitals` | HP, MP and TP on one line, on every job (MP shows a dim `0` when you have none) |
 | `tp` `hp` `mp` | One of them per line, colored by level |
-| `pet` | Pet name, with its HP% and TP indented on the line below (red `none` when no pet is out). Jobs with `pet_info` get more pet lines: **Ready** charges and time to the next one, **Tgt** (what the pet is attacking, with its HP%) and **Hate** (who that mob is attacking: `Pet` green, `You` yellow, anyone else red). On by default for BST |
 | `target` | Target name and HP% (add distance with `//jhud distance on`) |
 | `ws` | Three lines, always shown: your last weapon skill, its damage indented below it (`Miss` if it missed) followed by the TP you had right after it (`42,315  TP 212`: what the WS gave back; green at 1000+; hover for the TP it used), and `SC` with the skillchain it closed and its damage (`SC --` when it didn't close one). If the weapon skill or skillchain **healed** the mob (it absorbs that element), its line turns **red** and shows `healed` after the amount; heals don't count as damage in `//jhud stats` |
 | `upkeep` | Short tags for buffs you keep up: **green** on, **red** off. Wearing off, they **blink slowly**: **yellow** under 30 s left (`upkeep_warn`), **orange** under 10 s. The buff timers (`buffs` row), Aftermath, storm and Klimaform times do the same (`buff_warn`, 30 s) |
@@ -150,7 +206,6 @@ element's colour).
 | `storm` | **SCH**: the storm on you (Storm II shown as `II`), in its element's colour, with time left; `--` when none |
 | `klimaform` | **SCH**: Klimaform time left (green), `--` when off |
 | `bounty` | **RNG** (right column): `Bounty Yes` (green) once your target has been hit with Bounty Shot (yours or another player's), `No` (red) until then; cleared when the mob dies or you zone. On RNG it always sits under the Hover and Velocity lines, even if it's not in your `right` list |
-| `wyvern` | **DRG** (right column), two lines. `Wyvern  880/1,600`: the wyvern's HP in numbers, coloured by HP% (green, yellow under 75%, orange under 50%, red under 25%). When it's under DRG's pet alarm (`petalarm`, 40%) and **Spirit Link is ready**, the HP **blinks**: time to Spirit Link. The game only gives a pet's HP %, so its max HP is **worked out from the damage it takes** (the damage numbers against how far its HP % drops; the middle of the last few readings); until the first clear hit it shows just the `%`. The learned max is **saved for each character** (`wyvern_hp_learned` in that character's settings file), so next time it's known from the start, and keeps updating from new hits (e.g. after a Wyvern HP gear change). If you know it, set `wyvern_hp` in DRG's settings to use that instead. `Steady  ~2,080 total`: while Steady Wing is on your wyvern, about how much HP it has in all: its HP plus the shield (1.3 x max HP - its HP when you used it). The number's colour follows the time left (3 minutes; blinks in the last 30 s), and hovering shows the time, HP and shield. The game doesn't report what's left of the shield, so it counts as whole until damage gets through (the HP % drops below where it was); then it shows `~720 (used)`, just the HP. The brief HP dip the game shows right after Steady Wing is ignored. Until the max HP is known it shows the time left instead. `Steady  Off` with its recast when it isn't up; the Steady line is always shown, even with no wyvern out |
 | `migawari` | **NIN** (right column), two lines: `Migawari: On 49s` (green, with its time left; blinks as it ends) / `Off` (red), and under it `Stance: Yonin` (green), `Innin` or `None` (red) |
 | `velocity` | **RNG** (right column): `Velocity: On` (green) / `Off` (red) for Velocity Shot; right under Hover |
 | `hover` | **RNG** (right column): Hover Shot stacks out of 25 and whether you've moved since your last shot (`moved` green, `move!` yellow: move at least 1 yalm or the next shot adds nothing). The game doesn't report the stacks, so they're counted from your own ranged attacks and weapon skills while Hover Shot is on you: the first ranged attack (or weapon skill) at a target counts as 1, then +1 per shot fired 1 yalm or more from the last one; shooting a different target starts over at 1 (just switching targets without shooting changes nothing). `off` (with its recast) when Hover Shot isn't up |
@@ -179,19 +234,19 @@ These have tuned setups. Everything is editable; see **Character settings** and 
 
 | Job | Rows | Grid (4 per row) | Upkeep tags |
 | --- | --- | --- | --- |
-| **DRG** | weapon, HP + TP, wyvern (HP/TP), target + HP%, upkeep tag, last WS + damage | Jump, Spirit Jump, High Jump, Soul Jump · Super Jump, —, Spirit Link, Steady Wing · Angon, —, Restoring Breath, Smiting Breath · (empty) · /SAM: Meditate, Hasso, Sekkanoki | Hasso (/SAM) |
-| **RUN** | weapon, vitals, target + HP%, buff tags, a section per rune (resisted element + ailments) | Aquaveil, Crusade, Temper, Phalanx · Flash, Foil, Regen IV, Refresh · Vallation, Valiance, Liement, Embolden · Swipe, Lunge, Gambit, Rayke | Aquaveil, Crusade, Phalanx, Temper, Regen, Refresh |
-| **WAR** | weapon, vitals, target, upkeep tags, last WS + damage (+ skillchain), buff timers | Berserk, Warcry, Aggressor, Restraint · Blood Rage, Warrior's Charge, Tomahawk, Retaliation · Provoke, Defender, Mighty Strikes, Brazen Rush · /SAM on the bottom row | Berserk, Aggressor, Restraint, Retaliation, Hasso (/SAM) |
-| **BST** | weapon, off-hand, vitals, pet (HP/TP, Ready charges, its target, who has hate), target | Bestial Loyalty, Reward, Charm, Unleash · Fight, Ready, Heel, Stay · Snarl, Spur · /DNC on the bottom row (Heel and Stay share one timer in the game) | — |
-| **WHM** | weapon, off-hand, vitals, target, upkeep tags (Protect, Shell, Auspice, Regen), WS/SC; with /SCH also Arts and Sublimation (time charging, estimated MP back). On the right: Afflatus stance, and with /SCH `Storm: Aurorastorm` (or `None`) | Divine Seal, Divine Caress, Sacrosanctity, Asylum · Devotion, Martyr, Benediction, Arise · Esuna, Sacrifice, two empty slots · support job (/SCH: the 5-bubble stratagem bar) | Protect, Shell, Auspice, Regen |
-| **RDM** | weapon, off-hand, vitals, target, buff tags, last WS + damage; the **party window** is on (party members and the buffs you can cast on them) | Composure, Haste, Refresh, Phalanx · Temper, Stymie, Spontaneity, Convert · Saboteur, Chainspell, Dispel, Distract · support job on the bottom row. Stymie, Spontaneity and Saboteur turn **purple** while their effect waits on you | Composure, Haste, Refresh, Phalanx, Temper |
-| **BRD** | weapon, off-hand, instrument, vitals, target, WS/SC, buff timers; on the right, `Song:` your songs on your target (newest first, up to 2: `Song: Carnage Elegy` / `Requiem VII`), `--` when none; a resisted song isn't listed, and one goes away when it wears off or the mob dies (`foesong` row) | Each cell 2 wide: Nightingale, Troubadour · Pianissimo, Marcato · Clarion Call, Soul Voice · support job on the bottom row. Nightingale / Troubadour are merits (empty until merited); Pianissimo and Marcato turn **purple** while they wait on your next song | — |
-| **SCH** | weapon, off-hand, vitals, target, Arts, storm, Klimaform, Sublimation | Switches with your Arts. Light: Accession, Rapture, Altruism, _ · Penury, Celerity, Tranquility, Perpetuance. Dark: Manifestation, Ebullience, Focalization, _ · Parsimony, Alacrity, Equanimity, Immanence. Row 3 is a stratagem bar: one box per charge you can hold (5 at 90+), squeezed into the row's width. Held charges are full, the one charging fills up as it charges (with its time), the rest are empty. Row 4: Sublimation, Modus Veritas, Enlightenment, Tabula Rasa (no support-job cells on SCH). With no Arts up the stratagem cells go grey | — |
-| **RNG** | weapon, off-hand, ranged (with Aftermath), ammo, vitals, target, WS/SC, buff timers; on the right: Hover Shot stacks, `Velocity: On / Off` (Velocity Shot), Bounty Yes / No; the party tags show `FLRY` (Flurry) while Velocity Shot is up and `HSTE` (Haste) when it isn't (`#HASTE` in the `party` list) | Ammo (3 wide: equipped ammo, how many in the slot and `+N` more in your inventory / wardrobes; flashes red under 10, `ammo_warn`) and Barrage · Shadowbind, Scavenge, Camouflage, Sharpshot · Bounty Shot (2 wide), Double Shot (2 wide) · Flashy Shot, Stealth Shot (each only once merited, an empty slot until then), Overkill, Unlimited Shot | — |
-| **GEO** | weapon, off-hand, vitals, luopan, target, WS/SC, buff timers | One big 4x4 box: *why are you here, go use GEO-HUD* (`#GEOHUD`; swap in your own list with `//jhud cd` if you ever want cooldowns here) | — |
-| **NIN** | weapon, off-hand, ammo, vitals, target, WS/SC, shadows, buff timer (Issekigan); on the right `Migawari: On 49s` / `Off` and `Stance: Yonin` / `Innin` / `None` | Utsusemi: San, Ni, Ichi, Shihei (how many you have in **all** your bags: inventory, Mog Safe / Safe 2, Storage, Locker, Satchel, Sack, Case and Wardrobes; hover for where they are. Flashes red under 10, `NONE` at 0; the number of Shihei toolbags follows in brackets, `87(2)`; 10+ toolbags show as `(*)`, and when it all won't fit the 5-character cell the Shihei count shows alone with a `*`, `106*`. Hover for the exact numbers) · Yonin, Issekigan, Sange, Futae · Innin, —, Mikage, — · support job (/WAR: Provoke, Berserk, Warcry, Aggressor) | — |
-| **DNC** | weapon, off-hand, vitals, target, WS/SC, finishing moves, flourishes, Presto; on the right Dance (with `no Waltz` / `no Samba`), Samba, Steps on your target | Presto, Steps, Flourishes II, Flourishes III · Saber Dance, Sambas, No Foot Rise, Flourishes I · Fan Dance, Contradance, Waltzes, Jigs · Grand Pas, Trance, support job. **Waltzes** each have their own timer, so the cell shows the highest one that's ready (`CW5`, `CW4`...) or, when none are, the one back soonest. **Jigs** share one: `SJIG` (Spectral), or `CJIG` while Chocobo Jig's speed is on you | — |
-| **COR** | weapon, off-hand, ranged, ammo, vitals, target, buff timers | Wild Card, Crooked Cards, Cutting Cards, Random Deal · Double-Up, Snake Eye, Fold, Quick Draw · rows 3-4 are two big **roll boxes**, one per Phantom Roll on you (oldest first). Each shows the roll and its number, what it raises, the bonus at that number (`LCKY` / `UNLK` / `MAX` when it fits), the lucky / unlucky numbers and time left. Box colour: green lucky or 11, red unlucky or bust, orange any other number, grey if the number wasn't seen (rolled before the addon loaded). Hover a box for the full effect name, the Phantom Roll+ gain per point, and the extra from the roll's job (or gear) in the party. No support-job cells on COR. When you **bust**, the bottom of the right-hand column says *That's showbiz, baby!* until the bust wears off or you Fold (`showbiz` right row), with the animation (`images/showbiz/`) playing above it when there's room; `showbiz_gif` false in the settings file turns the animation off | — |
+| **DRG** | HP + TP, target + HP%, upkeep tag, last WS + damage | Jump, Spirit Jump, High Jump, Soul Jump · Super Jump, —, Spirit Link, Steady Wing · Angon, —, Restoring Breath, Smiting Breath · (empty) · /SAM: Meditate, Hasso, Sekkanoki | Hasso (/SAM) |
+| **RUN** | vitals, target + HP%, buff tags, a section per rune (resisted element + ailments) | Aquaveil, Crusade, Temper, Phalanx · Flash, Foil, Regen IV, Refresh · Vallation, Valiance, Liement, Embolden · Swipe, Lunge, Gambit, Rayke | Aquaveil, Crusade, Phalanx, Temper, Regen, Refresh |
+| **WAR** | vitals, target, upkeep tags, last WS + damage (+ skillchain), buff timers | Berserk, Warcry, Aggressor, Restraint · Blood Rage, Warrior's Charge, Tomahawk, Retaliation · Provoke, Defender, Mighty Strikes, Brazen Rush · /SAM on the bottom row | Berserk, Aggressor, Restraint, Retaliation, Hasso (/SAM) |
+| **BST** | vitals, target | Bestial Loyalty, Reward, Charm, Unleash · Fight, Ready, Heel, Stay · Snarl, Spur · /DNC on the bottom row (Heel and Stay share one timer in the game) | — |
+| **WHM** | vitals, target, upkeep tags (Protect, Shell, Auspice, Regen), WS/SC; with /SCH also Arts and Sublimation (time charging, estimated MP back). On the right: Afflatus stance, and with /SCH `Storm: Aurorastorm` (or `None`) | Divine Seal, Divine Caress, Sacrosanctity, Asylum · Devotion, Martyr, Benediction, Arise · Esuna, Sacrifice, two empty slots · support job (/SCH: the 5-bubble stratagem bar) | Protect, Shell, Auspice, Regen |
+| **RDM** | vitals, target, buff tags, last WS + damage; the **party window** is on (party members and the buffs you can cast on them) | Composure, Haste, Refresh, Phalanx · Temper, Stymie, Spontaneity, Convert · Saboteur, Chainspell, Dispel, Distract · support job on the bottom row. Stymie, Spontaneity and Saboteur turn **purple** while their effect waits on you | Composure, Haste, Refresh, Phalanx, Temper |
+| **BRD** | instrument, vitals, target, WS/SC, buff timers; on the right, `Song:` your songs on your target (newest first, up to 2: `Song: Carnage Elegy` / `Requiem VII`), `--` when none; a resisted song isn't listed, and one goes away when it wears off or the mob dies (`foesong` row) | Each cell 2 wide: Nightingale, Troubadour · Pianissimo, Marcato · Clarion Call, Soul Voice · support job on the bottom row. Nightingale / Troubadour are merits (empty until merited); Pianissimo and Marcato turn **purple** while they wait on your next song | — |
+| **SCH** | vitals, target, Arts, storm, Klimaform, Sublimation | Switches with your Arts. Light: Accession, Rapture, Altruism, _ · Penury, Celerity, Tranquility, Perpetuance. Dark: Manifestation, Ebullience, Focalization, _ · Parsimony, Alacrity, Equanimity, Immanence. Row 3 is a stratagem bar: one box per charge you can hold (5 at 90+), squeezed into the row's width. Held charges are full, the one charging fills up as it charges (with its time), the rest are empty. Row 4: Sublimation, Modus Veritas, Enlightenment, Tabula Rasa (no support-job cells on SCH). With no Arts up the stratagem cells go grey | — |
+| **RNG** | ammo, vitals, target, WS/SC, buff timers; on the right: Hover Shot stacks, `Velocity: On / Off` (Velocity Shot), Bounty Yes / No | Ammo (3 wide: equipped ammo, how many in the slot and `+N` more in your inventory / wardrobes; flashes red under 10, `ammo_warn`) and Barrage · Shadowbind, Scavenge, Camouflage, Sharpshot · Bounty Shot (2 wide), Double Shot (2 wide) · Flashy Shot, Stealth Shot (each only once merited, an empty slot until then), Overkill, Unlimited Shot | — |
+| **GEO** | vitals, target, WS/SC, buff timers | One big 4x4 box: *why are you here, go use GEO-HUD* (`#GEOHUD`; swap in your own list with `//jhud cd` if you ever want cooldowns here) | — |
+| **NIN** | ammo, vitals, target, WS/SC, shadows, buff timer (Issekigan); on the right `Migawari: On 49s` / `Off` and `Stance: Yonin` / `Innin` / `None` | Utsusemi: San, Ni, Ichi, Shihei (how many you have in **all** your bags: inventory, Mog Safe / Safe 2, Storage, Locker, Satchel, Sack, Case and Wardrobes; hover for where they are. Flashes red under 10, `NONE` at 0; the number of Shihei toolbags follows in brackets, `87(2)`; 10+ toolbags show as `(*)`, and when it all won't fit the 5-character cell the Shihei count shows alone with a `*`, `106*`. Hover for the exact numbers) · Yonin, Issekigan, Sange, Futae · Innin, —, Mikage, — · support job (/WAR: Provoke, Berserk, Warcry, Aggressor) | — |
+| **DNC** | vitals, target, WS/SC, finishing moves, flourishes, Presto; on the right Dance (with `no Waltz` / `no Samba`), Samba, Steps on your target | Presto, Steps, Flourishes II, Flourishes III · Saber Dance, Sambas, No Foot Rise, Flourishes I · Fan Dance, Contradance, Waltzes, Jigs · Grand Pas, Trance, support job. **Waltzes** each have their own timer, so the cell shows the highest one that's ready (`CW5`, `CW4`...) or, when none are, the one back soonest. **Jigs** share one: `SJIG` (Spectral), or `CJIG` while Chocobo Jig's speed is on you | — |
+| **COR** | ammo, vitals, target, buff timers | Wild Card, Crooked Cards, Cutting Cards, Random Deal · Double-Up, Snake Eye, Fold, Quick Draw · rows 3-4 are two big **roll boxes**, one per Phantom Roll on you (oldest first). Each shows the roll and its number, what it raises, the bonus at that number (`LCKY` / `UNLK` / `MAX` when it fits), the lucky / unlucky numbers and time left. Box colour: green lucky or 11, red unlucky or bust, orange any other number, grey if the number wasn't seen (rolled before the addon loaded). Hover a box for the full effect name, the Phantom Roll+ gain per point, and the extra from the roll's job (or gear) in the party. No support-job cells on COR. When you **bust**, the bottom of the right-hand column says *That's showbiz, baby!* until the bust wears off or you Fold (`showbiz` right row), with the animation (`images/showbiz/`) playing above it when there's room; `showbiz_gif` false in the settings file turns the animation off | — |
 
 **Master Levels** raise your support job by 1 per 5 Master Levels (up to 59 at ML 50, never above
 that job's own level). The addon reads your Master Level and uses the raised level for which
@@ -202,7 +257,7 @@ Support-job cells sit on the **bottom row** of the grid (`//jhud grid sub after`
 right after the job's own cells instead). Your job's own cells always come first: support-job
 cells only fill slots that are left over, so a job that fills all 16 (like RUN) shows none. /SAM adds Meditate, Hasso, Sekkanoki;
 /DRK adds Last Resort, Souleater, Arcane Circle, Stun; /WAR adds Provoke, Berserk, Warcry, Aggressor; /NIN adds Utsusemi: Ni | Utsusemi: Ichi | (blank) | Shihei
-counter (all bags; no Yonin/Innin, a support job can't use the stances), and puts a `Shadows:` count on the right (just above the party tags) unless the job
+counter (all bags; no Yonin/Innin, a support job can't use the stances), and puts a `Shadows:` count in the column unless the job
 already shows shadows; /DRG, /DNC etc. have their own. /BLU adds nothing. /SCH turns the bottom row into the stratagem bar: **3** bubbles (a support job
 holds at most 3 stratagems; main job SCH gets 5), one per charge, filling up as charges come back
 (held ones green, the one charging fills with its time). Charges go by level: 1 at 10, +1 every
@@ -285,30 +340,60 @@ back beside the main window.
   elsewhere. The
   eight storms share **one tag**, since only one storm can be on someone: it names the storm they
   have (`AURO`, `FIRE`...) or reads `STRM` in red when they have none. Spontaneity is left out.
-- With a full party (6) it lists only the other five (your own buffs are on the main window), so
+- With a full party (6) it lists only the other five, so
   everyone fits at 2 lines each.
 - It follows the main window when you drag it.
 
 ![Party window](docs/preview-party-window.png)
 
-## Treasure Hunter (under the grid)
+## Pet column (PetHUD, built in)
 
-A line under the grid shows the Treasure Hunter level on your target, `TH 9  Kaggen` (`TH --`
-when none has been seen). It reads TH the same way THTracker by Krizz does: a melee hit's added
-effect "Treasure Hunter effectiveness ... increases to N", or the same from a weapon skill or
-ability. Anyone's procs count. It follows your sub-target first, then your target, then the mob
-you're fighting, and clears when the mob dies, despawns, resets to full HP while idle, or you zone.
-It's on every job and in compact mode; `//jhud th off` hides it (`th on` brings it back).
+Since 4.3 **PetHUD is part of Job-HUD**: on a pet job (BST, DRG, SMN, PUP, GEO), or on any job while
+a pet is out, a pet column sits to the right of the grid and the window widens to fit it. On other
+jobs it isn't there and the window keeps its narrower size. Unload PetHUD if you run it
+(`//lua unload PetHUD`): both would track the same pet, and its `//phud` commands aren't needed now.
+
+What it shows is PetHUD 0.3's window, minus the frame and the recast cells (the grid already has
+the pet abilities):
+
+- The pet's **name**, what kind of pet it is, how far away (orange past 15 yalms, red past 20).
+- **HP, MP, TP gauges**: exact numbers for the automaton, percentages for the rest. TP per second
+  and how long to 1000.
+- Its **target** (not for the wyvern, which always fights yours), what it's **casting or readying**
+  and the result for 30 seconds, and **status effects** on it as tags with timers (red from enemies,
+  green from you and your party).
+- **PUP:** head / frame, Automat. Oil, maneuvers with their burden and the overload risk.
+  **DRG:** the wyvern's last breath, who Restoring Breath would land on, what Spirit Link and
+  Steady Wing gave it. **GEO:** the luopan's spell and how long it will last. **SMN:** the avatar's MP.
+
+With no pet out on a pet job it says `No pet out`. In the text version (`//jhud ui text`) the same
+lines are a text column on the right.
+
+| Command | Does |
+| --- | --- |
+| `pet [on\|off]` | The pet column at all |
+| `pet part <name> [on\|off]` | Parts: `target`, `action`, `effects`, `job`, `tprate`, `burden`, `idle_line` |
+| `pet nopet [on\|off]` | On pet jobs with no pet out, show `No pet out` (on) or nothing |
+| `pet hook <cast\|ws\|done\|new\|gone> <command\|off>` | Run a command when the pet does something, for your gear swap. Fills in `{spell}` `{target}` `{kind}` (`nuke` / `heal`) `{pet}`. E.g. `//jhud pet hook cast gs c petcast {kind}` |
+| `pet charge <seconds>` | Time per Ready charge |
+| `pet far <yalms>` | Distance shown in red |
+| `pet width <n>` | The column's width (default 250) |
+| `pet drg empathy <0-5>` / `feet auto\|on\|off` / `breath\|restoring\|buffs on\|off` / `wing <s>` | The wyvern's part (as in PetHUD's README) |
+| `pet test [on\|off]` | A pretend automaton, to see the column without a pet |
+| `pet debug` | Say in chat what the pet column sees |
+
+PetHUD's settings (hooks, DRG options) aren't copied over: set them again with the commands above.
+They're saved per character under `<pet>` in Job-HUD's settings file.
 
 ## Compact mode
 
 `//jhud compact` (or `compact on` / `compact off`) shrinks the main window to the grid plus one
-narrow column. The weapon lines, WS / SC, Window, Burst and the party tags go; the column keeps,
+narrow column. The weapon lines and WS / SC go; the column keeps,
 top to bottom:
 
 - **HP / MP / TP** and your **target**
 - stances and similar, moved over from the right: `Stance:` (WHM), `Migawari:` + `Stance:` (NIN),
-  `Storm:`, `Hover` / `Velocity` / `Bounty` (RNG), `Wyvern` / `Steady` (DRG), `Song:` (BRD)
+  `Storm:`, `Hover` / `Velocity` / `Bounty` (RNG), `Song:` (BRD)
 - shadows (also on /NIN), runes, Arts / Sublimation, maneuvers, Fencer, rolls
 - **your own buffs**: the job's buff tags and buff timer lines
 - **Hate**, if there's room for it (it's the first thing left off when the column is full)
@@ -321,16 +406,24 @@ the party window isn't affected. The header drops PET, SIG and SYNC and always s
 
 ## The right-hand column
 
-A second text area to the right of the grid, the same height as the left side. Each job picks its
-rows (`//jhud right ...`); any left-side row works there too, plus:
+**Since 4.2 these rows are in the left column**, after the job's own rows, so the window is the
+rows plus the grid and nothing on the right. Each job still picks them with `//jhud right ...`.
+When the column runs out of room, the WS line draws shorter and long lists are cut first.
+`//jhud onecolumn off` puts them back in their own column to the right of the grid.
+
+Each job picks its rows (`//jhud right ...`); any left-side row works there too, plus:
+
+**Removed in 4.4:** the `party` row, the tags for buffs others keep on you (Haste / Flurry, March,
+Madrigal, Protect, Shell); `//jhud party` is gone with it. The party window is unchanged.
+**Removed in 4.2:** the Treasure Hunter line under the grid, and the gear rows (`weapon`, `sub`,
+`ranged`) with the Aftermath on them. **Removed in 4.1:** the pet rows (`pet` on the left, `wyvern` / Steady Wing on DRG's right side), the
+skillchain `window` and the magic `burst` line. A settings file that still lists them just skips
+them, and they can't be added back.
 
 | Row | Shows |
 | --- | --- |
-| `window` | The skillchain window on your target. `wait 2.1` (red) until it opens, then a countdown to when it closes (green, **yellow** for the last 2 s), `--` when there's none, `closed` when the chain can't go further |
-| `burst` | Right under `window`: the **magic burst** window after a skillchain lands, counting down to when it closes, with the burst elements in their colours on the line below (and the skillchain's name when it fits). Its label is purple and its time cyan, so it's easy to tell apart from `window` |
 | `debuffs` | Your debuffs on the target from the job's list, with time left; `--` when it isn't on. Angon and Tomahawk also show how many you have, e.g. `Angon (12)` (inventory + wardrobes; red at 3 or fewer) |
 | `aggro` | **Hate**: who your target is attacking: **You** (green), **Pet** (yellow), or their name (red). On every job |
-| `party` | Tags for buffs other people keep on you, green on, yellow under 10 s, red off (no blinking). Default: `HSTE`/`FLRY` Haste or Flurry (one tag, since they don't go on together: `FLRY` while Flurry is on you, else `HSTE`; `#HSFL` in the list), `MRCH` March, `MADR` Madrigal, `PROT` Protect, `SHEL` Shell. (RDM leaves out Haste, which you cast yourself; RNG swaps Haste / Flurry with Velocity Shot.) Add any buff by name, or `ROLL` for any Phantom Roll: `//jhud party add RFSH=Refresh` |
 
 **Skillchain window.** Any weapon skill that lands on the mob, yours or a party member's, opens
 a window: it opens 3 s after the weapon skill and closes 10 s after it. Each skillchain opens a
@@ -349,14 +442,14 @@ runs out before the debuff wears off, it shows `on`.
 
 | Job | Right column |
 | --- | --- |
-| DRG | window, burst, Angon, hate, party buffs |
-| WAR | window, burst, Tomahawk, hate, party buffs |
-| RUN | window, burst, Gambit, Rayke, hate, party buffs |
-| BST | window, burst, hate, buff timers (Killer Instinct, Unleash, Spur), party buffs |
-| every other job | window, burst, hate, party buffs |
+| DRG | Angon, hate |
+| WAR | Tomahawk, hate |
+| RUN | Gambit, Rayke, hate |
+| BST | hate, buff timers (Killer Instinct, Unleash, Spur) |
+| every other job | hate |
 
-**Pet HP alarm.** On DRG and BST, when your wyvern or pet drops under 40% HP, its lines flash
-red and any **ready** Spirit Link, Steady Wing or Reward cell flashes blue, so you see the save
+**Pet HP alarm.** On DRG and BST, when your wyvern or pet drops under 40% HP, any **ready**
+Spirit Link, Steady Wing or Reward cell flashes blue, so you see the save
 in time. `//jhud petalarm 50` / `//jhud petalarm off` sets it for the job you're on.
 
 **Low-HP alarm.** Each job can set a `danger` HP%: while your HP is under it, the panel's frame
@@ -436,9 +529,8 @@ log in. Every option is in it. Each job has a block:
     <cooldowns>JUMP=Jump,SPJ=Spirit Jump,HJ=High Jump,SLJ=Soul Jump,SUPR=Super Jump,LINK=Spirit Link</cooldowns>
     <buffs></buffs>
     <upkeep>HSSO=Hasso</upkeep>
-    <right>window,burst,debuffs,aggro,party</right>
+    <right>debuffs,aggro</right>
     <debuffs>Angon</debuffs>
-    <party>HSTE=Haste,MRCH=March,PROT=Protect,SHEL=Shell</party>
     <danger>0</danger>
 </DRG>
 ```
@@ -494,6 +586,7 @@ its section (`//jhud look theme light`); both do the same. `//jobhud` works too.
 | `size <n>` / `font <name>` | Text size / font (use a monospaced font) |
 | `width <chars>` / `lines <n>` | Left column width / number of text lines (all jobs) |
 | `cell <chars>` / `rwidth <chars>` | Cell width / right column width (0 = none). The grid itself is always 4 × 4, beside the rows |
+| `onecolumn on\|off` | The right-hand rows in the left column (on by default) or in their own column |
 | `grid sub bottom\|after` | Where support-job cells go |
 
 ### look: theme, colour-blind palette, opacity, idle fade, header squares
@@ -514,16 +607,15 @@ Each of these is a list: the name alone shows it, then `add <item> [pos]`, `remo
 | Command | Does |
 | --- | --- |
 | `rows` / `row add\|remove` | Left-side rows |
-| `right` | Right column: `window`, `burst`, `debuffs`, `aggro`, `party` (plus any left-side row) |
+| `right` | Right column: `debuffs`, `aggro` (plus any left-side row) |
 | `cd` | Grid cells, e.g. `cd add HJ=High Jump 2`; `cd add _ 6` leaves slot 6 empty |
 | `sub` | Cells for the support job you're on |
 | `upkeep` | Your own buff tags, e.g. `upkeep add HSSO=Hasso` (`PET` = pet is out) |
-| `party` | Buffs others keep on you, e.g. `party add RFSH=Refresh` (`ROLL` = any Phantom Roll) |
 | `debuff` | Debuff timers: Angon, Tomahawk, Gambit, Rayke |
 | `buff` | Buff timer lines on the left |
 | `danger <HP%>` / `danger off` | Low-HP alarm: frame flashes red under this HP% |
 | `highlight` | Cells that turn purple while their effect is on you (list, e.g. `highlight add Saboteur`) |
-| `petalarm <HP%>` / `petalarm off` | Pet HP alarm: pet lines flash, ready pet heals flash blue |
+| `petalarm <HP%>` / `petalarm off` | Pet HP alarm: ready pet heals flash blue |
 | `copyjob <JOB>` | Copy another job's setup onto this one |
 
 ### options: cooldown colours, announcements, what's hidden
@@ -592,8 +684,17 @@ Notes last for the session.
 
 ## Credits
 
-Job-HUD 3.8 by Valdimar @ Phoenix.
+Job-HUD 4.4 by Valdimar @ Phoenix.
 
 The panel's look (colors, header strip, recessed grid) follows the LATTICE display in
 [RahvinGS](https://github.com/RahvinCode/Gearswap) by Rahvin (MIT License). Job-HUD's code is
 its own; nothing from RahvinGS is required to use it.
+
+- Pet column: PetHUD 0.3 by Valdimar @ Phoenix, from [PetTP](https://github.com/Windower/Lua/tree/dev/addons/PetTP)
+  by SnickySnacks (pet discovery, the pet status packets), the ideas of
+  [Pup-Hud](https://github.com/aragan/my-addons/tree/main/Pup-Hud) by Aragan,
+  [PetSchool](https://github.com/Windower/Lua/tree/dev/addons/PetSchool) by Banggugyangu (BSD; pet
+  casts, nuke / heal) and autocontrol's `burden.lua` by Ricky Gall and Nifim (BSD; the burden model).
+- Drawing: [nui](https://github.com/jintawk/nui) by jintawk (BSD 3-Clause, see
+  `plugin/NUI-LICENSE`). The art it draws is read from your own game install; none of it ships
+  with the addon.
