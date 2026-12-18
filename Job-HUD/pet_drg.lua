@@ -171,29 +171,42 @@ function R.rows(rows, ctx, C, tag, text)
     local pet = S.pet
     if not pet or pet.kind ~= 'wyvern' then return end
 
-    -- last breath
+    -- Two lines each (Job-HUD 4.6): the last attack breath, then its target and damage; Restoring
+    -- Breath, then who it would heal (lowest HP% within range) and their HP%.
     if set.drg.breath ~= false then
-        local b = S.breath
+        local b = S.attack_breath
         if b then
             local r
             if b.how == 'damage' then r = {ctx.commas(b.amount or 0), C.white}
             elseif b.how == 'heal' then r = {'+' .. ctx.commas(b.amount or 0), C.green}
             elseif b.how == 'miss' then r = {'miss', C.dim} end
-            rows[#rows + 1] = text({{b.name, C.cyan}, {b.target ~= '' and ('  > ' .. b.target) or '', C.grey}}, r)
+            rows[#rows + 1] = text({{b.name, C.cyan}})
+            rows[#rows + 1] = text({{'  > ', C.dim}, {b.target ~= '' and b.target or '?', C.grey}}, r)
         else
             rows[#rows + 1] = text({{'No breath yet', C.dim}})
         end
     end
 
-    -- Restoring Breath / Healing Breath on a spell
+    -- Restoring Breath: the last healing breath, who it healed and how much (+HP). Before the
+    -- first one, who it would heal now (lowest HP% in range) and their HP%, dimmed.
     if set.drg.restoring ~= false then
-        local list = candidates(pet)
-        local target = lowest(list, false)
-        if target then
-            rows[#rows + 1] = text({{'Restoring > ', C.dim}, {target.name, C.white}},
-                                   {target.hpp .. '%', target.hpp <= 50 and C.orange or C.grey})
+        local h = S.heal_breath
+        -- (a Remove breath shows its own name; Healing Breath I-IV show as Restoring Breath)
+        rows[#rows + 1] = text({{h and not h.name:find('^Healing Breath') and h.name or 'Restoring Breath', C.cyan}})
+        if h then
+            local r
+            if h.how == 'heal' then r = {'+' .. ctx.commas(h.amount or 0), C.green}
+            elseif h.how == 'miss' then r = {'miss', C.dim}
+            elseif h.amount then r = {ctx.commas(h.amount), C.white} end
+            rows[#rows + 1] = text({{'  > ', C.dim}, {h.target ~= '' and h.target or '?', C.white}}, r)
         else
-            rows[#rows + 1] = text({{'Restoring > ', C.dim}, {'no one in range', C.grey}})
+            local target = lowest(candidates(pet), false)
+            if target then
+                rows[#rows + 1] = text({{'  > ', C.dim}, {target.name, C.grey}},
+                                       {target.hpp .. '%', target.hpp <= 50 and C.orange or C.dim})
+            else
+                rows[#rows + 1] = text({{'  > ', C.dim}, {'no one in range', C.grey}})
+            end
         end
     end
 end
@@ -209,24 +222,25 @@ function R.bottom(rows, ctx, C, tag)
     for _, e in pairs(S.effects) do
         if e.src == 'link' and (not e.ends or e.ends > now) then from_link[#from_link + 1] = e end
     end
-    local link = R.link and R.link.list or {}
-    local items = {}
-    for _, e in ipairs(from_link) do items[#items + 1] = {id = e.id, ends = e.ends} end
-    for _, c in ipairs(link) do
-        if not c.ends or c.ends > now then items[#items + 1] = c end
-    end
-    if #items > 0 then
-        add('Link ', C.dim)
-        for i, c in ipairs(items) do
-            local timer = (c.id == REGEN and c.ends) and (' ' .. clock(c.ends - now)) or ''
-            add((i > 1 and ' ' or '') .. tag(c.id) .. (c.guess and '~' or '') .. timer, c.guess and C.grey or C.green)
+    local items = {}   -- (Job-HUD 4.6: what Spirit Link gave the wyvern isn't shown any more)
+    -- Steady Wing: its HP plus what's left of the shield (1.3 x max HP - its HP when used), from
+    -- Job-HUD's wyvern tracking (ctx.steady), coloured by the time left on it.
+    local st = ctx.steady and ctx.steady()
+    if st then
+        add('Steady Wing ', C.dim)
+        if st.total then
+            add('~' .. ctx.commas(st.total), st.left <= 30 and C.orange or C.green)
+            add(st.spent and ' (used)' or ' total', C.dim)
+        else
+            add(clock(st.left), st.left <= 30 and C.orange or C.green)   -- max HP not known yet
         end
-    end
-    local wing
-    for _, e in pairs(S.effects) do if e.src == 'wing' then wing = e end end
-    if wing or (R.wing and R.wing.ends > now) then
-        add((#items > 0 and '   ' or '') .. 'Wing ', C.dim)
-        add('Stoneskin', C.green)
+    else
+        local wing
+        for _, e in pairs(S.effects) do if e.src == 'wing' then wing = e end end
+        if wing or (R.wing and R.wing.ends > now) then
+            add((#items > 0 and '   ' or '') .. 'Wing ', C.dim)
+            add('Stoneskin', C.green)
+        end
     end
     if #parts > 0 then rows[#rows + 1] = {t = 'line', parts = parts} end
 end

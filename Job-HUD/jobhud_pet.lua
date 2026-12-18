@@ -4,7 +4,7 @@
     PetHUD's own modules do the work, unchanged apart from where they draw: pet_state (finds the pet
     from the pet packets, HP / MP / TP, TP per second, its target and actions, effects on it,
     burden), pet_jobs (PUP maneuvers and oil, Ready charges), pet_drg (the wyvern's breath,
-    Restoring Breath's target, what Spirit Link / Steady Wing gave it), pet_data (game data) and
+    Restoring Breath's target, Steady Wing's Stoneskin), pet_data (game data) and
     pet_view (turns that into rows and draws them). This file wires them to Job-HUD: its events,
     its settings (settings.pet), its commands (//jhud pet ...).
 
@@ -67,7 +67,7 @@ local function model()
     local p = windower.ffxi.get_player()
     if not p then return nil end
     S.settings = cfg()
-    local ctx = { S = S, settings = cfg(), player = p, now = S.now(), commas = V.commas }
+    local ctx = { S = S, settings = cfg(), player = p, now = S.now(), commas = V.commas, steady = P.steady }
     return V.model(ctx)
 end
 
@@ -158,7 +158,7 @@ P.HELP = {
     'pet nopet [on|off]          on pet jobs with no pet out: show "No pet out"',
     'pet hook <cast|ws|done|new|gone> <command|off>   e.g. pet hook cast gs c petcast {kind}',
     'pet charge <s> | pet far <yalms> | pet width <n> | pet test [on|off] | pet debug',
-    'pet drg empathy <0-5> | feet auto|on|off | breath|restoring|buffs on|off | wing <s>',
+    'pet drg breath|restoring|buffs on|off | wing <s>   (buffs: the Steady Wing Stoneskin line)',
 }
 
 function P.command(args)
@@ -200,9 +200,9 @@ function P.command(args)
         elseif a2 == 'feet' and (v == 'auto' or v == 'on' or v == 'off') then d.link_feet = v
         elseif a2 == 'breath' or a2 == 'restoring' or a2 == 'buffs' then d[a2] = onoff(v, d[a2])
         elseif a2 == 'wing' and tonumber(v) then d.wing_seconds = tonumber(v)
-        elseif a2 then msg('pet drg empathy <0-5> | feet auto|on|off | breath|restoring|buffs on|off | wing <seconds>') return end
-        msg(('DRG: empathy %d, Ptero. feet %s, breath %s, restoring %s, buffs %s'):format(
-            d.empathy, d.link_feet, tostring(d.breath), tostring(d.restoring), tostring(d.buffs)))
+        elseif a2 then msg('pet drg breath|restoring|buffs on|off | wing <seconds>') return end
+        msg(('DRG: breath %s, restoring %s, Steady Wing line %s'):format(
+            tostring(d.breath), tostring(d.restoring), tostring(d.buffs)))
     else
         for _, l in ipairs(P.HELP) do msg('  ' .. l) end
         return
