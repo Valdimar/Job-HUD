@@ -1,6 +1,6 @@
 --[[
     Job-HUD
-    Version: 4.4
+    Version: 4.7
     Author:  Valdimar @ Phoenix
 
     A job-aware heads-up display for Windower 4, drawn with nui (jintawk/nui) as one of the game's
@@ -23,7 +23,7 @@
 
 _addon.name = 'Job-HUD'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '4.4'
+_addon.version = '4.7'
 _addon.commands = { 'jhud', 'jobhud', 'job-hud' }   -- (job-hud: the folder's name, which Nexus talks to)
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -2035,6 +2035,26 @@ function ROWS.wyvern(lines)
     else
         steady_off()
     end
+end
+
+-- Steady Wing on the wyvern, for the pet column: { left, total, hp, shield, spent }, or nil when
+-- it isn't up. total = its HP + what's left of the shield (1.3 x max HP - its HP when used);
+-- nil while the max HP isn't known yet (learned from the damage it takes, or wyvern_hp set).
+pet.steady = function()
+    local w = data.wyvern
+    local st = w and w.steady
+    local mob = windower.ffxi.get_mob_by_target('pet')
+    if not (st and mob) then return nil end
+    local hpp = data.wyvern_hpp(mob.hpp or 100)
+    local max = tonumber(job_cfg().wyvern_hp) or w.max
+    local left = st.at + data.STEADY_TIME - os.clock()
+    local out = { left = left, spent = st.spent }
+    if max then
+        out.hp = math.floor(max * hpp / 100 + 0.5)
+        out.shield = st.spent and 0 or math.max(0, math.floor(1.3 * max - max * st.hpp / 100))
+        out.total = out.hp + out.shield
+    end
+    return out
 end
 
 -- NIN: Migawari on or off.

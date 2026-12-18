@@ -363,8 +363,13 @@ the pet abilities):
   and the result for 30 seconds, and **status effects** on it as tags with timers (red from enemies,
   green from you and your party).
 - **PUP:** head / frame, Automat. Oil, maneuvers with their burden and the overload risk.
-  **DRG:** the wyvern's last breath, who Restoring Breath would land on, what Spirit Link and
-  Steady Wing gave it. **GEO:** the luopan's spell and how long it will last. **SMN:** the avatar's MP.
+  **DRG:** the wyvern's last attack breath, with its target and damage on the line under it;
+  then Restoring Breath, with who it healed and how much (`+312`) on the line under it (before the
+  first one: who it would heal now, the lowest HP% party member in range, dimmed); and while Steady
+  Wing is up, `Steady Wing ~2,080 total`: the wyvern's HP plus the shield (1.3 x max HP - its HP when
+  used), `(used)` once damage gets through, gone when its Stoneskin wears off. The max HP is learned
+  from the damage the wyvern takes (or set `wyvern_hp`); until then it shows Steady Wing's time
+  left. **GEO:** the luopan's spell and how long it will last. **SMN:** the avatar's MP.
 
 With no pet out on a pet job it says `No pet out`. In the text version (`//jhud ui text`) the same
 lines are a text column on the right.
@@ -378,7 +383,7 @@ lines are a text column on the right.
 | `pet charge <seconds>` | Time per Ready charge |
 | `pet far <yalms>` | Distance shown in red |
 | `pet width <n>` | The column's width (default 250) |
-| `pet drg empathy <0-5>` / `feet auto\|on\|off` / `breath\|restoring\|buffs on\|off` / `wing <s>` | The wyvern's part (as in PetHUD's README) |
+| `pet drg breath\|restoring\|buffs on\|off` / `wing <s>` | The wyvern's part: the breath lines, the Restoring Breath lines, the Steady Wing line (and how long it's assumed to last) |
 | `pet test [on\|off]` | A pretend automaton, to see the column without a pet |
 | `pet debug` | Say in chat what the pet column sees |
 
@@ -684,7 +689,7 @@ Notes last for the session.
 
 ## Credits
 
-Job-HUD 4.4 by Valdimar @ Phoenix.
+Job-HUD 4.7 by Valdimar @ Phoenix.
 
 The panel's look (colors, header strip, recessed grid) follows the LATTICE display in
 [RahvinGS](https://github.com/RahvinCode/Gearswap) by Rahvin (MIT License). Job-HUD's code is

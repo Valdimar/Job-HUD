@@ -104,7 +104,7 @@ local function reset_tracking()
     S.effects = {}
     S.casting = nil
     S.last = nil
-    S.breath = nil
+    S.breath, S.attack_breath, S.heal_breath = nil, nil, nil
     if S.drg then S.drg.clear() end
     S.tp_samples = {}
     S.hp_samples = {}
@@ -356,7 +356,15 @@ local function pet_acts(act)
     local extra = act.targets and #act.targets > 1 and (' +' .. (#act.targets - 1)) or ''
     S.last = {name = name, target = (t1 and mob_name(t1.id) or '') .. extra, amount = amount, how = how, t = now}
     say(string.format('pet action: category %d, id %s -> %s', cat, tostring(act.param), name))
-    if S.pet.kind == 'wyvern' and S.drg and S.drg.is_breath(name) then S.breath = S.last end
+    if S.pet.kind == 'wyvern' and S.drg and S.drg.is_breath(name) then
+        S.breath = S.last
+        -- Kept apart (Job-HUD 4.6): the last attack breath, and the last healing / removal one.
+        if S.last.how == 'heal' or name:find('^Healing Breath') or name:sub(1, 7) == 'Remove ' then
+            S.heal_breath = S.last
+        else
+            S.attack_breath = S.last
+        end
+    end
     local was = S.casting
     S.casting = nil
     if was and S.hook then S.hook('done', {spell = name, kind = was.kind, pet = S.pet.name}) end
@@ -474,8 +482,16 @@ function S.tick()
     if mob and (mob.hpp or 0) > 0 then
         S.pending_index = nil
         local pet = adopt(mob.index, mob.id, mob.name)
+        -- HP% from the game's own copy of the pet too (kept up to date by the NPC update packet,
+        -- 0x00E, as PetTP also reads it): the pet status packets (0x067 / 0x068) don't come with
+        -- every HP change, so relying on them alone left the HP stuck (e.g. at 100%). Whichever
+        -- source changed last wins: a new value here is taken, an unchanged one leaves the
+        -- status packet's.
         if not pet.hpp then pet.hpp = mob.hpp end
-        if pet.kind == 'luopan' and (not pet.status_t or S.now() - pet.status_t > 2) then set_hpp(mob.hpp) end
+        if pet.mob_hpp ~= mob.hpp then
+            pet.mob_hpp = mob.hpp
+            set_hpp(mob.hpp)
+        end
         pet.dist = mob.distance and math.sqrt(mob.distance) or nil
         pet.x, pet.y = mob.x, mob.y
         pet.engaged = mob.status == 1
