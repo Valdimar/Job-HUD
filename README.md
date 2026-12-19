@@ -11,12 +11,14 @@ What's on the panel changes with your main job. **The panel itself stays the sam
 job**, so it never jumps around or covers something new when you change jobs. Every character
 has its own settings file.
 
-![DRG](Job-HUD/docs/preview-DRG.png)
+![DRG](docs/preview-DRG.png)
 
 ## Install
 
-1. Copy the `Job-HUD` folder into `Windower4/addons/`. The zip has the DLL already built
-   (`libs/_jobhud.dll`); see [Drawing with nui](#drawing-with-nui) to build it yourself.
+1. Put the addon in `Windower4/addons/Job-HUD/`. From a release zip, copy its `Job-HUD` folder
+   there. From GitHub (the files are at the top of the repo), **Code > Download ZIP** gives a
+   `Job-HUD-main` folder: rename it to `Job-HUD`. The DLL is `libs/_jobhud.dll`, already built;
+   see [Drawing with nui](#drawing-with-nui) to build it yourself.
 2. In game: `//lua load Job-HUD`. To load it every time, add `lua load Job-HUD` to
    `Windower4/scripts/init.txt`.
 3. Drag the panel where you want it: hold the left mouse button anywhere on it and move.
@@ -224,9 +226,9 @@ The header shows your jobs and levels on the left (with your Master Level, e.g. 
 
 Also available: `pet`, `signet`, `sync`. Choose them with `//jhud header`.
 
-![RUN](Job-HUD/docs/preview-RUN.png)
-![WAR](Job-HUD/docs/preview-WAR.png)
-![BST](Job-HUD/docs/preview-BST.png)
+![RUN](docs/preview-RUN.png)
+![WAR](docs/preview-WAR.png)
+![BST](docs/preview-BST.png)
 
 ## Your jobs
 
@@ -344,7 +346,7 @@ back beside the main window.
   everyone fits at 2 lines each.
 - It follows the main window when you drag it.
 
-![Party window](Job-HUD/docs/preview-party-window.png)
+![Party window](docs/preview-party-window.png)
 
 ## Pet column (PetHUD, built in)
 
@@ -407,7 +409,7 @@ Each job can pick its own: `//jhud compact rows` lists them, `compact rows add|r
 changes them, `compact rows clear` goes back to the automatic list. The setting is per character;
 the party window isn't affected. The header drops PET, SIG and SYNC and always shows SNK and INVIS (even if they're not in your `header` list); if the narrower strip still can't fit everything, the other squares are left off first.
 
-![Compact mode](Job-HUD/docs/preview-compact.png)
+![Compact mode](docs/preview-compact.png)
 
 ## The right-hand column
 
@@ -504,9 +506,9 @@ The light theme also darkens coloured text so it reads on a light panel. None of
 your `<colors>` in the settings file, so switching back is exact. You can also type the names:
 `//jhud look deuteranopia`, `protanopia`, `tritanopia` (or `//jhud palette ...`).
 
-![DNC with deut](Job-HUD/docs/preview-DNC-deut.png)
+![DNC with deut](docs/preview-DNC-deut.png)
 
-![palettes and themes](Job-HUD/docs/preview-RUN-redgreen.png)
+![palettes and themes](docs/preview-RUN-redgreen.png)
 
 ## Timers
 
@@ -689,7 +691,7 @@ Notes last for the session.
 
 ## Credits
 
-Job-HUD 4.7 by Valdimar @ Phoenix.
+Job-HUD 4.8 by Valdimar @ Phoenix.
 
 The panel's look (colors, header strip, recessed grid) follows the LATTICE display in
 [RahvinGS](https://github.com/RahvinCode/Gearswap) by Rahvin (MIT License). Job-HUD's code is
