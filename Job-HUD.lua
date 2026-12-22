@@ -1,6 +1,6 @@
 --[[
     Job-HUD
-    Version: 5.0
+    Version: 5.1
     Author:  Valdimar @ Phoenix
 
     A job-aware heads-up display for Windower 4, drawn with nui (jintawk/nui) as one of the game's
@@ -23,7 +23,7 @@
 
 _addon.name = 'Job-HUD'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '5.0'
+_addon.version = '5.1'
 _addon.commands = { 'jhud', 'jobhud', 'job-hud' }   -- (job-hud: the folder's name, which Nexus talks to)
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)
@@ -571,6 +571,26 @@ local function roll_box(slot, counts)
                  tip = 'Roll box ' .. slot .. ': no Phantom Roll on you' }
     end
     local d = ROLL_DATA[r.name] or { effect = '?', full = '?', v = {} }
+    -- '6.25%' + k x '3.12%' (+ '9.76%'), kept to the decimals the values use; '20/4' pairs too.
+    local function roll_total(v, plus, k, bonus)
+        local vs, ps, bs = {}, {}, {}
+        for x in v:gmatch('[^/]+') do vs[#vs + 1] = x end
+        for x in plus:gmatch('[^/]+') do ps[#ps + 1] = x end
+        for x in (bonus or ''):gmatch('[^/]+') do bs[#bs + 1] = x end
+        local out = {}
+        for i, x in ipairs(vs) do
+            local a, pc = tonumber(x:match('[-+]?[%d.]+')), x:find('%%') and '%' or ''
+            local p = tonumber((ps[i] or '0'):match('[-+]?[%d.]+')) or 0
+            local b = tonumber((bs[i] or '0'):match('[-+]?[%d.]+')) or 0
+            if not a then return '?' end
+            local dec = 0
+            for _, s in ipairs({x, ps[i] or '', bs[i] or ''}) do
+                local f = s:match('%.(%d+)'); if f and #f > dec then dec = #f end
+            end
+            out[#out + 1] = ('%.' .. dec .. 'f'):format(a + p * k + b) .. pc
+        end
+        return table.concat(out, '/')
+    end
     local luck = data.ROLL_LUCK[r.name]
     local n = r.info and r.info.value
     local num, value, color, note
@@ -598,6 +618,13 @@ local function roll_box(slot, counts)
         note and (' (' .. note .. ')') or '', luck[1], luck[2])
     if d.plus then tip = tip .. ' Phantom Roll+ gear: ' .. d.plus .. ' per point.' end
     if d.job then tip = tip .. ' ' .. d.job .. ' in the party (or worn): +' .. d.bonus:gsub('^%+', '') .. ' more.' end
+    -- Totals like the cheat sheet's (5.1): this number with Phantom Roll +1 / +7 / +8, then with the job too.
+    if n and n <= 11 and d.v[n] and d.plus and d.plus ~= '0' then
+        local with = function(b) return ('%s / %s / %s'):format(roll_total(d.v[n], d.plus, 1, b),
+            roll_total(d.v[n], d.plus, 7, b), roll_total(d.v[n], d.plus, 8, b)) end
+        tip = tip .. ' With Phantom Roll +1 / +7 / +8: ' .. with(nil) .. '.'
+        if d.job then tip = tip .. ' With ' .. d.job .. ' too: ' .. with(d.bonus) .. '.' end
+    end
     if left then tip = tip .. ' ' .. fmt_time(left) .. ' left.' end
     return { box = lines, color = color, text_color = C.cell_text, tip = tip }
 end

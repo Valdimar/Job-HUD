@@ -8,6 +8,8 @@
         bust    value while busted
         plus    added per point of Phantom Roll+ ("Roll +1")
         job     the job (or gear) that adds 'bonus'
+    Checked against Hapamuffin's (Asura) Corsair Rolls Cheat Sheet (Job-HUD 5.1): the roll box's
+    hover works out its +1 / +7 / +8 and job-bonus totals from these, matching the sheet.
 ]]
 
 return {
@@ -31,7 +33,7 @@ return {
         bust = '-4%', plus = '1%', job = 'WHM', bonus = '4%' },
     ['Drachen'] = { effect = 'Pet Acc', full = 'Pet: Accuracy / Ranged Accuracy',
         v = { '10', '13', '15', '40', '18', '20', '25', '5', '28', '30', '50' },
-        bust = 'none', plus = '5', job = 'DRG', bonus = '15' },
+        bust = '0', plus = '5', job = 'DRG', bonus = '15' },
     ['Choral'] = { effect = 'Interrupt', full = 'Spell interruption rate',
         v = { '-8%', '-42%', '-11%', '-15%', '-19%', '-4%', '-23%', '-27%', '-31%', '-35%', '-50%' },
         bust = '+25%', plus = '-4%', job = 'BRD', bonus = '-25%' },
@@ -40,7 +42,7 @@ return {
         bust = '-10', plus = '4', job = 'MNK', bonus = '10' },
     ['Beast'] = { effect = 'Pet Atk', full = 'Pet: Attack / Ranged Attack',
         v = { '6.25%', '7.81%', '9.37%', '25%', '10.93%', '12.5%', '15.62%', '3.12%', '17.18%', '18.75%', '31.25%' },
-        bust = 'none', plus = '3.12%', job = 'BST', bonus = '9.76%' },
+        bust = '0%', plus = '3.12%', job = 'BST', bonus = '9.76%' },
     ['Samurai'] = { effect = 'Store TP', full = 'Store TP',
         v = { '8', '32', '10', '12', '14', '4', '16', '20', '22', '24', '40' },
         bust = '-10', plus = '4', job = 'SAM', bonus = '10' },
@@ -70,7 +72,7 @@ return {
         bust = '-4', plus = '2', job = 'DNC', bonus = '4' },
     ["Scholar's"] = { effect = 'Conserve', full = 'Conserve MP',
         v = { '2%', '10%', '3%', '4%', '4%', '1%', '5%', '6%', '7%', '7%', '12%' },
-        bust = '-3%', plus = '?', job = 'SCH', bonus = '3%' },
+        bust = '-3%', plus = '0', job = 'SCH', bonus = '3%' },
     ["Naturalist's"] = { effect = 'Enh.Dur.', full = 'Enhancing magic duration',
         v = { '6%', '7%', '15%', '8%', '9%', '10%', '5%', '11%', '12%', '13%', '20%' },
         bust = '-5%', plus = '1%', job = 'GEO', bonus = '5%' },
@@ -83,7 +85,7 @@ return {
     ["Caster's"] = { effect = 'Fast Cast', full = 'Fast Cast',
         v = { '6%', '15%', '7%', '8%', '9%', '10%', '5%', '11%', '12%', '13%', '20%' },
         bust = '-10%', plus = '3%', job = "Navarch's Culottes +2", bonus = '10%' },
-    ["Courser's"] = { effect = 'Snapshot', full = 'Snapshot (values not verified)',
+    ["Courser's"] = { effect = 'Snapshot', full = 'Snapshot',
         v = { '2%', '3%', '11%', '4%', '5%', '6%', '7%', '8%', '1%', '10%', '12%' },
         bust = '-3%', plus = '1%', job = "Navarch's Bottes +2", bonus = '3%' },
     ["Blitzer's"] = { effect = 'Delay -', full = 'Attack delay reduction',
@@ -103,5 +105,5 @@ return {
         bust = '0/0', plus = '5/2' },
     ["Avenger's"] = { effect = 'Counter', full = 'Counter rate',
         v = { '3%', '4%', '5%', '14%', '6%', '7%', '8%', '1%', '9%', '10%', '16%' },
-        bust = '-4%', plus = '1%' },
+        bust = '-4%', plus = '0' },
 }
