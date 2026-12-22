@@ -101,7 +101,15 @@ local function pet_rows(rows, ctx)
     -- HP / MP / TP
     local hpp = pet.hpp or 0
     local hp_right = (pet.hp_max and pet.hp_max > 0) and (pet.hp .. '/' .. pet.hp_max) or (hpp .. '%')
-    rows[#rows + 1] = gauge('HP', hpp / 100, hp_colour(hpp), hp_right, hp_colour(hpp))
+    -- Wyvern (Job-HUD 5.0): no effect tags; its HP bar flashes red while something an enemy did
+    -- is on it, which leaves room for the second Restoring Breath line.
+    local hcol = hp_colour(hpp)
+    if pet.kind == 'wyvern' then
+        local debuffed = false
+        for _, e in ipairs(S.effect_list(set.effect_ttl)) do if e.enemy and not e.src then debuffed = true end end
+        if debuffed and math.floor(now * 3) % 2 == 0 then hcol = (hcol == C.red) and C.white or C.red end
+    end
+    rows[#rows + 1] = gauge('HP', hpp / 100, hcol, hp_right, hcol)
     local has_mp = (pet.mp_max and pet.mp_max > 0) or (pet.mpp and pet.mpp > 0) or pet.kind == 'avatar'
     if has_mp then
         local mpp = pet.mpp or 0
@@ -154,8 +162,8 @@ local function pet_rows(rows, ctx)
         end
     end
 
-    -- status effects on the pet
-    if set.show.effects then
+    -- status effects on the pet (not for the wyvern: its HP bar flashes instead)
+    if set.show.effects and pet.kind ~= 'wyvern' then
         local chips = {}
         for _, e in ipairs(S.effect_list(set.effect_ttl)) do
           if not e.src then

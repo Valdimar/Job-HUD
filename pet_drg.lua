@@ -201,11 +201,20 @@ function R.rows(rows, ctx, C, tag, text)
             elseif h.amount then r = {ctx.commas(h.amount), C.white} end
             rows[#rows + 1] = text({{'  > ', C.dim}, {h.target ~= '' and h.target or '?', C.white}}, r)
         end
-        -- always: who it would heal now (lowest HP% party member in range) and their HP%
-        local target = lowest(candidates(pet), false)
+        -- always: who it would heal now (lowest HP% party member in range) and their HP%, then
+        -- who would be next after them
+        local list = candidates(pet)
+        local target = lowest(list, false)
         if target then
             rows[#rows + 1] = text({{'  next > ', C.dim}, {target.name, C.white}},
                                    {target.hpp .. '%', target.hpp <= 50 and C.orange or C.grey})
+            local rest = {}
+            for _, c in ipairs(list) do if c ~= target then rest[#rest + 1] = c end end
+            local second = lowest(rest, false)
+            if second then
+                rows[#rows + 1] = text({{'  then > ', C.dim}, {second.name, C.grey}},
+                                       {second.hpp .. '%', second.hpp <= 50 and C.orange or C.dim})
+            end
         else
             rows[#rows + 1] = text({{'  next > ', C.dim}, {'no one in range', C.grey}})
         end
