@@ -366,8 +366,10 @@ the pet abilities):
   green from you and your party).
 - **PUP:** head / frame, Automat. Oil, maneuvers with their burden and the overload risk.
   **DRG:** the wyvern's last attack breath, with its target and damage on the line under it;
-  then Restoring Breath, with who it healed and how much (`+312`) on the line under it (before the
-  first one: who it would heal now, the lowest HP% party member in range, dimmed); and while Steady
+  then Restoring Breath, with who the last one healed and how much (`+312`), and always a
+  `next >` line: who it would heal now (the lowest HP% party member in range) and their HP%. Next to
+  "Wyvern", `Stats +3/5` counts the "status parameters have increased" messages (up to 5, `(max)` in
+  gold; each is +6% HP and better stats), cleared on zoning or a new wyvern. While Steady
   Wing is up, `Steady Wing ~2,080 total`: the wyvern's HP plus the shield (1.3 x max HP - its HP when
   used), `(used)` once damage gets through, gone when its Stoneskin wears off. The max HP is learned
   from the damage the wyvern takes (or set `wyvern_hp`); until then it shows Steady Wing's time
@@ -691,7 +693,7 @@ Notes last for the session.
 
 ## Credits
 
-Job-HUD 4.8 by Valdimar @ Phoenix.
+Job-HUD 4.9 by Valdimar @ Phoenix.
 
 The panel's look (colors, header strip, recessed grid) follows the LATTICE display in
 [RahvinGS](https://github.com/RahvinCode/Gearswap) by Rahvin (MIT License). Job-HUD's code is

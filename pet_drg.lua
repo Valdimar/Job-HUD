@@ -193,20 +193,21 @@ function R.rows(rows, ctx, C, tag, text)
         local h = S.heal_breath
         -- (a Remove breath shows its own name; Healing Breath I-IV show as Restoring Breath)
         rows[#rows + 1] = text({{h and not h.name:find('^Healing Breath') and h.name or 'Restoring Breath', C.cyan}})
+        -- the last one: who it healed and how much
         if h then
             local r
             if h.how == 'heal' then r = {'+' .. ctx.commas(h.amount or 0), C.green}
             elseif h.how == 'miss' then r = {'miss', C.dim}
             elseif h.amount then r = {ctx.commas(h.amount), C.white} end
             rows[#rows + 1] = text({{'  > ', C.dim}, {h.target ~= '' and h.target or '?', C.white}}, r)
+        end
+        -- always: who it would heal now (lowest HP% party member in range) and their HP%
+        local target = lowest(candidates(pet), false)
+        if target then
+            rows[#rows + 1] = text({{'  next > ', C.dim}, {target.name, C.white}},
+                                   {target.hpp .. '%', target.hpp <= 50 and C.orange or C.grey})
         else
-            local target = lowest(candidates(pet), false)
-            if target then
-                rows[#rows + 1] = text({{'  > ', C.dim}, {target.name, C.grey}},
-                                       {target.hpp .. '%', target.hpp <= 50 and C.orange or C.dim})
-            else
-                rows[#rows + 1] = text({{'  > ', C.dim}, {'no one in range', C.grey}})
-            end
+            rows[#rows + 1] = text({{'  next > ', C.dim}, {'no one in range', C.grey}})
         end
     end
 end

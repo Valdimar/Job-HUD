@@ -116,7 +116,21 @@ windower.register_event('action', function(act)
     if settings and not test then S.on_action(act) end
 end)
 
-windower.register_event('zone change', function() if settings then S.burden_zone() end end)
+windower.register_event('zone change', function() if settings then S.burden_zone() S.params = nil end end)
+
+-- "The status parameters of <wyvern> have increased." counts up (max 5) for that wyvern.
+windower.register_event('incoming text', function(original)
+    if not settings or not original then return end
+    local plain = original:gsub('\30.', ''):gsub('\31.', ''):gsub('\127.', '')
+    local name = plain:match('The status parameters of (.-) have increased')
+    if not name then return end
+    local pet = S.pet
+    if not (pet and pet.kind == 'wyvern') then return end
+    if name ~= pet.name then return end
+    if not S.params or S.params.id ~= pet.id then S.params = { id = pet.id, n = 0 } end
+    S.params.n = math.min(5, S.params.n + 1)
+    if dirty_fn then dirty_fn() end
+end)
 windower.register_event('job change', function() if settings then S.clear('job change') end end)
 windower.register_event('login', function() if settings then S.read_mjob() end end)
 windower.register_event('logout', function() if settings then S.clear('logout') end end)
