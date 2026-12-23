@@ -377,7 +377,7 @@ the pet abilities):
   from the damage the wyvern takes (or set `wyvern_hp`); until then it shows Steady Wing's time
   left. **GEO:** the luopan's spell and how long it will last. **SMN:** the avatar's MP.
 
-With no pet out on a pet job it says `No pet out`. In the text version (`//jhud ui text`) the same
+Trusts are never taken for a pet (they're party members), so calling one doesn't bring up the column. With no pet out on a pet job it says `No pet out`. In the text version (`//jhud ui text`) the same
 lines are a text column on the right.
 
 | Command | Does |
@@ -695,7 +695,7 @@ Notes last for the session.
 
 ## Credits
 
-Job-HUD 5.1 by Valdimar @ Phoenix.
+Job-HUD 5.2 by Valdimar @ Phoenix.
 
 The panel's look (colors, header strip, recessed grid) follows the LATTICE display in
 [RahvinGS](https://github.com/RahvinCode/Gearswap) by Rahvin (MIT License). Job-HUD's code is

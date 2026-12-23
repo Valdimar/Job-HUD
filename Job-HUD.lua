@@ -1,6 +1,6 @@
 --[[
     Job-HUD
-    Version: 5.1
+    Version: 5.2
     Author:  Valdimar @ Phoenix
 
     A job-aware heads-up display for Windower 4, drawn with nui (jintawk/nui) as one of the game's
@@ -23,7 +23,7 @@
 
 _addon.name = 'Job-HUD'
 _addon.author = 'Valdimar @ Phoenix'
-_addon.version = '5.1'
+_addon.version = '5.2'
 _addon.commands = { 'jhud', 'jobhud', 'job-hud' }   -- (job-hud: the folder's name, which Nexus talks to)
 
 -- Says in chat when a newer version is on GitHub (once per load; see update_check.lua)

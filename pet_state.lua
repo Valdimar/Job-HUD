@@ -473,12 +473,28 @@ end
 
 -- Polling -----------------------------------------------------------------------------------
 
+-- A trust (an NPC in your party), not a pet.
+local function is_trust(mob)
+    if mob.spawn_type == 14 then return true end
+    local party = windower.ffxi.get_party() or {}
+    for _, key in ipairs({'p1', 'p2', 'p3', 'p4', 'p5'}) do
+        local m = party[key]
+        if m and m.mob and m.mob.id == mob.id then return true end
+    end
+    return false
+end
+
 function S.tick()
     local p = player()
     if not p then return end
     burden_decay()
     local mob = windower.ffxi.get_mob_by_target('pet')
-    if not mob and S.pending_index then mob = windower.ffxi.get_mob_by_index(S.pending_index) end
+    if not mob and S.pending_index then
+        mob = windower.ffxi.get_mob_by_index(S.pending_index)
+        -- Job-HUD 5.2: a trust coming out sends the same "owned by you" packet as a pet, so it
+        -- showed as your pet for a moment. Trusts are party members (spawn type 14): skip them.
+        if mob and is_trust(mob) then mob, S.pending_index = nil, nil end
+    end
     if mob and (mob.hpp or 0) > 0 then
         S.pending_index = nil
         local pet = adopt(mob.index, mob.id, mob.name)
