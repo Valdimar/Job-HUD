@@ -371,7 +371,8 @@ the pet abilities):
   `next >` line: who it would heal now (the lowest HP% party member in range) and their HP%, and a
   `then >` line for who it would heal after them. Next to
   "Wyvern", `Stats +3/5` counts the "status parameters have increased" messages (up to 5, `(max)` in
-  gold; each is +6% HP and better stats), cleared on zoning or a new wyvern. While Steady
+  gold; each makes the wyvern stronger). The one that comes from your Spirit Link is the full
+  boost at once, so it shows `+5 (max)` straight away. Cleared on zoning or a new wyvern. While Steady
   Wing is up, `Steady Wing ~2,080 total`: the wyvern's HP plus the shield (1.3 x max HP - its HP when
   used), `(used)` once damage gets through, gone when its Stoneskin wears off. The max HP is learned
   from the damage the wyvern takes (or set `wyvern_hp`); until then it shows Steady Wing's time
@@ -695,7 +696,7 @@ Notes last for the session.
 
 ## Credits
 
-Job-HUD 5.2 by Valdimar @ Phoenix.
+Job-HUD 5.3 by Valdimar @ Phoenix.
 
 The panel's look (colors, header strip, recessed grid) follows the LATTICE display in
 [RahvinGS](https://github.com/RahvinCode/Gearswap) by Rahvin (MIT License). Job-HUD's code is

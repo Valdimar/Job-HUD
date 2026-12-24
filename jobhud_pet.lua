@@ -114,6 +114,12 @@ end)
 
 windower.register_event('action', function(act)
     if settings and not test then S.on_action(act) end
+    -- Your Spirit Link (job ability, category 6): its "status parameters" boost is the full one.
+    if settings and act and act.category == 6 then
+        local p = windower.ffxi.get_player()
+        local ja = require('resources').job_abilities[act.param]
+        if p and act.actor_id == p.id and ja and ja.en == 'Spirit Link' then S.link_at = os.clock() end
+    end
 end)
 
 windower.register_event('zone change', function() if settings then S.burden_zone() S.params = nil end end)
@@ -128,7 +134,14 @@ windower.register_event('incoming text', function(original)
     if not (pet and pet.kind == 'wyvern') then return end
     if name ~= pet.name then return end
     if not S.params or S.params.id ~= pet.id then S.params = { id = pet.id, n = 0 } end
-    S.params.n = math.min(5, S.params.n + 1)
+    -- Job-HUD 5.3: from Spirit Link (within a few seconds of yours) it's one message and the
+    -- stats go straight to the max, so it counts as 5/5. Otherwise each message is one more.
+    if S.link_at and os.clock() - S.link_at < 5 then
+        S.params.n = 5
+        S.link_at = nil
+    else
+        S.params.n = math.min(5, S.params.n + 1)
+    end
     if dirty_fn then dirty_fn() end
 end)
 windower.register_event('job change', function() if settings then S.clear('job change') end end)

@@ -86,7 +86,7 @@ local function pet_rows(rows, ctx)
     elseif pet.kind == 'luopan' and S.geo_spell then
         left[#left + 1] = {'  ' .. S.geo_spell, C.cyan}
     elseif pet.kind == 'wyvern' then
-        -- "The status parameters of <wyvern> have increased." (Job-HUD 4.9): up to 5, each +6% HP
+        -- "The status parameters of <wyvern> have increased." (Job-HUD 4.9): up to 5; after Spirit Link it is 5 at once (5.3)
         -- and better stats; gone on zoning or a new wyvern.
         local n = S.params and S.params.id == pet.id and S.params.n or 0
         if n > 0 then left[#left + 1] = {'  Stats +' .. n .. (n >= 5 and ' (max)' or '/5'), n >= 5 and C.gold or C.green} end
